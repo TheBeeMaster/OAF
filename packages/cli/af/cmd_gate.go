@@ -73,6 +73,7 @@ func policyEvaluate(env *Env, args []string) int {
 	poll := fs.Duration("poll", 30*time.Second, "poll interval when waiting")
 	publish := fs.Bool("publish-status", false, "publish the "+StatusContext+" commit status on the head commit")
 	targetURL := fs.String("target-url", "", "link for the published status (for example the workflow run)")
+	recoveryOwner := fs.String("recovery-owner", "", "with --facts and invalid configuration: the user account owning the repository")
 	asJSON := fs.Bool("json", false, "machine-readable output")
 	if c := parse(fs, args); c >= 0 {
 		return c
@@ -80,22 +81,26 @@ func policyEvaluate(env *Env, args []string) int {
 	w, loadErr := workspace.Load(*dir)
 	if *factsFile != "" {
 		if loadErr != nil {
-			return reportErr(env, *asJSON, loadErr)
+			// Offline recovery evaluation (spec 02 §2.6); --recovery-owner names
+			// the user account that owns the repository, if any.
+			f, code := readFacts(env, *factsFile, *asJSON)
+			if f == nil {
+				return code
+			}
+			d, err := gate.EvaluateRecovery(*f, *recoveryOwner)
+			if err != nil {
+				reportErr(env, *asJSON, loadErr)
+				return ExitRuntime
+			}
+			return printDecision(env, *asJSON, d)
 		}
 		in := gate.Input{Policy: w.Policy, RequiredChecks: w.RequiredIDs()}
-		data, err := os.ReadFile(*factsFile)
-		if err != nil {
-			return reportErr(env, *asJSON, err)
-		}
-		var f gate.Facts
-		if err := json.Unmarshal(data, &f); err != nil {
-			return reportErr(env, *asJSON, fmt.Errorf("facts: %w", err))
-		}
-		if f.Now.IsZero() {
-			f.Now = time.Now().UTC()
+		f, code := readFacts(env, *factsFile, *asJSON)
+		if f == nil {
+			return code
 		}
 		f.Exceptions = w.Exceptions
-		return printDecision(env, *asJSON, gate.Evaluate(in, f))
+		return printDecision(env, *asJSON, gate.Evaluate(in, *f))
 	}
 
 	repoName, err := resolveRepo(*dir, *repo)
@@ -135,20 +140,32 @@ func policyEvaluate(env *Env, args []string) int {
 	// place: publish "error" on every target head, and exit as a runtime
 	// failure so the workflow fails visibly (spec 02 §2.6).
 	if loadErr != nil {
-		if *publish {
-			for _, n := range numbers {
-				pull, err := c.GetPull(ctx, owner, name, n)
-				if err != nil {
-					fmt.Fprintln(env.Stderr, "af:", err)
-					continue
+		reportErr(env, *asJSON, loadErr)
+		// Only a user account owner can act as maintainer in recovery mode.
+		ownerLogin := ""
+		if repo, err := c.GetRepo(ctx, owner, name); err == nil && repo.Owner.Type == "User" {
+			ownerLogin = repo.Owner.Login
+		}
+		for _, n := range numbers {
+			f, err := c.CollectFacts(ctx, owner, name, n)
+			if err != nil {
+				fmt.Fprintln(env.Stderr, "af:", err)
+				continue
+			}
+			state, desc := "error", "trusted configuration on the default branch is invalid"
+			if d, err := gate.EvaluateRecovery(*f, ownerLogin); err == nil {
+				state, desc = "failure", "recovery mode: "+summary(d)
+				if d.Eligible {
+					state = "success"
 				}
-				if err := c.SetStatus(ctx, owner, name, pull.Head.SHA, "error", StatusContext,
-					"trusted configuration on the default branch is invalid", *targetURL); err != nil {
-					fmt.Fprintln(env.Stderr, "af: publish error status:", err)
+				fmt.Fprintf(env.Stdout, "#%d %s\n", n, desc)
+			}
+			if *publish {
+				if err := c.SetStatus(ctx, owner, name, f.HeadSHA, state, StatusContext, desc, *targetURL); err != nil {
+					fmt.Fprintln(env.Stderr, "af: publish status:", err)
 				}
 			}
 		}
-		reportErr(env, *asJSON, loadErr)
 		return ExitRuntime
 	}
 	in := gate.Input{Policy: w.Policy, RequiredChecks: w.RequiredIDs()}
@@ -305,4 +322,19 @@ func prEvidence(env *Env, args []string) int {
 	}
 	fmt.Fprintln(env.Stdout, "```")
 	return ExitOK
+}
+
+func readFacts(env *Env, path string, asJSON bool) (*gate.Facts, int) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, reportErr(env, asJSON, err)
+	}
+	var f gate.Facts
+	if err := json.Unmarshal(data, &f); err != nil {
+		return nil, reportErr(env, asJSON, fmt.Errorf("facts: %w", err))
+	}
+	if f.Now.IsZero() {
+		f.Now = time.Now().UTC()
+	}
+	return &f, ExitOK
 }
