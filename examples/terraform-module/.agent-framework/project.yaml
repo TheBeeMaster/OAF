@@ -1,0 +1,32 @@
+# Open Agent Framework project manifest.
+# Schema: https://github.com/TheBeeMaster/OAF/blob/main/schemas/v1alpha1/project.schema.json
+# Validate locally with: af validate
+apiVersion: framework/v1alpha1
+kind: Project
+metadata:
+  name: "terraform-module"
+framework:
+  version: ">=0.1.0 <0.2.0"
+profiles:
+  - infrastructure/terraform
+work:
+  sources: [issues, pullRequests, failedChecks]
+  allocation:
+    strategy: priority
+    requireClaim: true
+    leaseDurationSeconds: 7200
+    maxTasksPerAgent: 1
+  contributors:
+    allowExternal: true
+    requireFork: true
+governance:
+  # baseline | standard | strict. Presets can only add requirements.
+  preset: baseline
+  maintainers:
+    - example-maintainer
+  # Required by the standard and strict presets.
+  securityReviewers:
+    - example-maintainer
+  merge:
+    strategy: squash
+    requireLinkedIssue: true

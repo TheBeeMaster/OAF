@@ -1,0 +1,33 @@
+# Managed OAF labels (spec/04-work.md). Labels are projections of trusted
+# state, never authorisation credentials. Applied by `af init --labels`.
+- {name: "type:bug", color: "d73a4a", description: "Something is broken"}
+- {name: "type:feature", color: "a2eeef", description: "New capability"}
+- {name: "type:security", color: "b60205", description: "Security hardening (vulnerabilities go to private advisories)"}
+- {name: "type:debt", color: "fbca04", description: "Technical debt"}
+- {name: "type:docs", color: "0075ca", description: "Documentation"}
+- {name: "type:investigation", color: "c5def5", description: "Research or spike"}
+- {name: "status:proposed", color: "ededed", description: "Awaiting maintainer triage"}
+- {name: "status:ready", color: "0e8a16", description: "Triaged and eligible for work"}
+- {name: "status:claimed", color: "5319e7", description: "Claimed via /claim (lease active)"}
+- {name: "status:in-progress", color: "1d76db", description: "Work in progress"}
+- {name: "status:blocked", color: "e99695", description: "Blocked on a dependency or decision"}
+- {name: "status:review", color: "fef2c0", description: "Pull request in review"}
+- {name: "status:completed", color: "cccccc", description: "Done and verified"}
+- {name: "priority:p0", color: "b60205", description: "Critical: drop everything"}
+- {name: "priority:p1", color: "d93f0b", description: "High"}
+- {name: "priority:p2", color: "fbca04", description: "Normal"}
+- {name: "priority:p3", color: "c2e0c6", description: "Low"}
+- {name: "agent:allowed", color: "bfdadc", description: "Suitable for agent contributors"}
+- {name: "agent:restricted", color: "f9d0c4", description: "Agents need explicit maintainer authorisation"}
+- {name: "agent:denied", color: "000000", description: "Humans only"}
+- {name: "risk:low", color: "c2e0c6", description: "Projected risk: low (trusted classification decides)"}
+- {name: "risk:medium", color: "fef2c0", description: "Projected risk: medium"}
+- {name: "risk:high", color: "f9d0c4", description: "Projected risk: high"}
+- {name: "risk:critical", color: "b60205", description: "Projected risk: critical"}
+- {name: "size:xs", color: "ededed", description: "Under an hour"}
+- {name: "size:s", color: "ededed", description: "A few hours"}
+- {name: "size:m", color: "ededed", description: "About a day"}
+- {name: "size:l", color: "ededed", description: "Several days; needs an approved plan"}
+- {name: "review:needed", color: "0052cc", description: "Needs independent review"}
+- {name: "review:security", color: "b60205", description: "Needs security review"}
+- {name: "review:architecture", color: "5319e7", description: "Needs architecture review"}
