@@ -155,7 +155,7 @@ func claimsHandle(env *Env, args []string) int {
 	}
 	active := 0
 	if cmd.Name == claims.CmdClaim {
-		claimed, err := c.ListIssuesByLabel(ctx, owner, name, claims.LabelClaimed)
+		claimed, err := c.ListIssuesByLabel(ctx, owner, name, "open", claims.LabelClaimed)
 		if err != nil {
 			return reportErr(env, false, err)
 		}
@@ -276,9 +276,12 @@ func claimsReconcile(env *Env, args []string) int {
 		return reportErr(env, false, err)
 	}
 	ctx := context.Background()
-	claimed, err := c.ListIssuesByLabel(ctx, owner, name, claims.LabelClaimed)
+	claimed, err := c.ListIssuesByLabel(ctx, owner, name, "open", claims.LabelClaimed)
 	if err != nil {
 		return reportErr(env, false, err)
+	}
+	if code := completeClosed(env, c, owner, name, *dry); code != ExitOK {
+		return code
 	}
 	prs, err := c.ListOpenPulls(ctx, owner, name)
 	if err != nil {
@@ -319,4 +322,37 @@ func containsFold(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// completeClosed applies the lifecycle completion transition to closed
+// issues that still carry an active status label (spec 04 §4.5).
+func completeClosed(env *Env, c *gh.Client, owner, name string, dry bool) int {
+	ctx := context.Background()
+	seen := map[int]bool{}
+	for _, lbl := range []string{claims.LabelClaimed, claims.LabelReview, "status:in-progress", claims.LabelReady, claims.LabelBlocked, "status:proposed"} {
+		issues, err := c.ListIssuesByLabel(ctx, owner, name, "closed", lbl)
+		if err != nil {
+			return reportErr(env, false, err)
+		}
+		for _, is := range issues {
+			if seen[is.Number] {
+				continue
+			}
+			seen[is.Number] = true
+			comments, err := c.ListComments(ctx, owner, name, is.Number)
+			if err != nil {
+				return reportErr(env, false, err)
+			}
+			cur := claims.CurrentLease(toClaimComments(comments), trustedAutomation())
+			d := claims.Complete(claims.Issue{Number: is.Number, Open: is.State == "open", StateReason: is.StateReason,
+				Labels: is.LabelNames(), Assignees: is.AssigneeLogins()}, cur, time.Now().UTC())
+			if d.Disposition != "accepted" {
+				continue
+			}
+			if code := apply(env, c, owner, name, is.Number, reconcilerActor, "complete", d, dry); code != ExitOK {
+				return code
+			}
+		}
+	}
+	return ExitOK
 }

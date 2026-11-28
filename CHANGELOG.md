@@ -6,7 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Closed issues now move to `status:completed` (or have their status labels cleared when closed
+  as not planned), and active leases are released (#25).
+
 ### Added
+
+- Tests for the GitHub API client using an in-memory fake (#7).
 
 - Normative specification 0.1.0 (`spec/`) and `framework/v1alpha1` JSON Schemas for project,
   profile, policy, evidence, lockfile and exception documents, with conformance fixtures.
