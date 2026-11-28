@@ -1,4 +1,42 @@
-# Agent instructions
+# Agent instructions: Open Agent Framework repository
+
+This is the framework's own repository and its first reference implementation. You are working on
+the enforcement mechanism itself, so be conservative.
+
+**Current mode: ADVISORY.** The default-branch ruleset is not yet provisioned (see
+`docs/adr/0009-bootstrap-controls.md`). Do not describe this repository as enforced.
+
+## Layout
+
+- `spec/`: normative specification. Changes need a matching code or test change, or an ADR.
+- `schemas/v1alpha1/`: JSON Schema contracts, embedded into `af`. Fixtures are in `tests/fixtures/`.
+- `policies/`, `profiles/`, `skills/`, `templates/`: distributed to consumers and embedded in `af`.
+- `packages/engine/`: the trusted policy engine. `packages/cli/af/`: the CLI.
+- `.github/workflows/oaf-gate.yml` and `oaf-commands.yml` are **privileged**. They must never
+  check out or execute pull request code.
+- `docs/adr/`: decisions. `docs/threat-model.md`: threats and residual risks.
+
+## Commands
+
+```sh
+go build ./... && go test ./...           # build and test (Go 1.26+)
+go vet ./... && gofmt -l .                # lint (gofmt -l must print nothing)
+go run ./packages/cli/af validate         # validate this repository's OAF configuration
+go run ./packages/cli/af policy classify --files <paths>   # predict the risk of your change
+```
+
+`make check` and `make scan` wrap these. `make` is optional.
+
+## Rules specific to this repository
+
+- Changes to `packages/**`, `schemas/**`, `policies/**`, `profiles/**`, `templates/**`, `go.mod`
+  and workflows are **critical** risk. They need maintainer approval.
+- Every security-relevant behaviour needs a negative test that attempts the bypass.
+- Never claim a guarantee the implementation does not provide. Document limitations in the ADR
+  and the threat model.
+- Pin new actions to full commit SHAs and new tools to exact versions. Verify them with `gh api`,
+  never from memory.
+- Keep the spec, schemas, fixtures and engine consistent in the same pull request.
 
 <!-- oaf:begin - managed by `af init`; edit outside these markers -->
 ## Open Agent Framework
