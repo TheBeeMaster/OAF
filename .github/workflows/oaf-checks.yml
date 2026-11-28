@@ -1,0 +1,103 @@
+# OAF baseline checks - reusable workflow.
+#
+# Consumers call this workflow pinned to an immutable commit SHA and pass the
+# same SHA as framework-ref. It runs on untrusted pull request code with a
+# read-only token and no secrets. Results are inputs to the trusted gate
+# (oaf-gate.yml); they are not, on their own, an enforcement boundary.
+#
+# Published check names: "<caller job> / configuration", "<caller job> / secrets".
+name: OAF checks
+
+on:
+  workflow_call:
+    inputs:
+      framework-ref:
+        description: Full 40-character commit SHA of the framework repository to build af from.
+        type: string
+        required: true
+      framework-repository:
+        description: Framework repository (owner/name).
+        type: string
+        default: TheBeeMaster/OAF
+
+permissions:
+  contents: read
+
+jobs:
+  configuration:
+    name: configuration
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Validate framework reference
+        env:
+          REF: ${{ inputs.framework-ref }}
+        run: |
+          if [[ ! "$REF" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::framework-ref must be a full commit SHA (got '$REF')"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.framework-repository }}
+          ref: ${{ inputs.framework-ref }}
+          path: .oaf-framework
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .oaf-framework/go.mod
+          cache: false
+      - name: Build af
+        run: |
+          go build -C .oaf-framework -trimpath -o "$RUNNER_TEMP/af" ./packages/cli
+          rm -rf .oaf-framework
+      - name: Validate configuration
+        run: |
+          "$RUNNER_TEMP/af" version
+          "$RUNNER_TEMP/af" validate
+          "$RUNNER_TEMP/af" policy requirements
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - name: Install gitleaks (module checksum verified)
+        run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - name: Scan for secrets
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          cfg="$RUNNER_TEMP/gitleaks.toml"
+          ignore="$RUNNER_TEMP/gitleaksignore"
+          : > "$ignore"
+          # Never let the change under test supply its own scanner configuration
+          # or ignore list: load them from the base commit when scanning a PR.
+          if [[ "$EVENT" == "pull_request" ]]; then
+            git show "$BASE_SHA:.gitleaks.toml" > "$cfg" 2>/dev/null || printf '[extend]\nuseDefault = true\n' > "$cfg"
+            git show "$BASE_SHA:.gitleaksignore" > "$ignore" 2>/dev/null || : > "$ignore"
+            range="$BASE_SHA..$HEAD_SHA"
+          else
+            if [[ -f .gitleaks.toml ]]; then cp .gitleaks.toml "$cfg"; else printf '[extend]\nuseDefault = true\n' > "$cfg"; fi
+            if [[ -f .gitleaksignore ]]; then cp .gitleaksignore "$ignore"; fi
+            range=""
+          fi
+          args=(git --redact --exit-code 1 --no-banner --config "$cfg" --gitleaks-ignore-path "$ignore")
+          if [[ -n "$range" ]]; then args+=(--log-opts "$range"); fi
+          "$(go env GOPATH)/bin/gitleaks" "${args[@]}" .

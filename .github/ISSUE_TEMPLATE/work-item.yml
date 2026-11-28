@@ -1,0 +1,50 @@
+name: Work item
+description: A feature, improvement, debt or documentation task.
+title: "[work]: "
+labels: ["status:proposed"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        New issues start as `status:proposed`. A maintainer triages them and marks them `status:ready`
+        once they are complete enough to implement. Agents only pick up ready issues.
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      options: [feature, debt, docs, investigation]
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is wrong or missing, and who is affected?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected outcome
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Verifiable criteria, one per line, prefixed AC-1, AC-2, ...
+      placeholder: |
+        AC-1: ...
+        AC-2: ...
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and restrictions
+      description: In scope, out of scope, paths that must not change, and dependencies on other issues.
+  - type: dropdown
+    id: size
+    attributes:
+      label: Estimated size
+      options: [xs, s, m, l]

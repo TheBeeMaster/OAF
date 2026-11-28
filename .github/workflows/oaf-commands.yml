@@ -1,0 +1,74 @@
+# OAF command handler and claim reconciler.
+#
+# SECURITY: issue_comment and schedule run from the DEFAULT BRANCH with a
+# write-scoped token. This workflow MUST NOT check out or execute pull request
+# code. Comment bodies are parsed as data by af; nothing is interpolated into
+# shell. Commands are serialised per issue by the concurrency group below.
+# Concurrency groups can cancel queued runs, so claimants must wait for the
+# acknowledgement comment and retry (docs/adr/0005-claims-on-github.md).
+name: OAF commands
+
+on:
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: oaf-commands-${{ github.event.issue.number || 'reconcile' }}
+  cancel-in-progress: false
+
+jobs:
+  handle:
+    name: oaf-command
+    if: github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      checks: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build af from the default branch
+        run: go build -trimpath -o "$RUNNER_TEMP/af" ./packages/cli
+      - name: Handle command
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: '"$RUNNER_TEMP/af" claims handle --event "$GITHUB_EVENT_PATH" --target-url "$RUN_URL"'
+
+  reconcile:
+    name: oaf-reconcile
+    if: github.event_name != 'issue_comment'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build af from the default branch
+        run: go build -trimpath -o "$RUNNER_TEMP/af" ./packages/cli
+      - name: Reconcile expired claims
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: '"$RUNNER_TEMP/af" claims reconcile'
