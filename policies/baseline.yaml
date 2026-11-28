@@ -1,0 +1,91 @@
+# OAF mandatory baseline policy.
+#
+# This is the floor every conforming project inherits. Presets and project
+# configuration MAY strengthen it and MUST NOT weaken it; the reference
+# engine rejects any resolved configuration that would (see spec/06-governance.md).
+apiVersion: framework/v1alpha1
+kind: Policy
+metadata:
+  id: baseline
+  version: 0.1.0
+  description: Mandatory baseline applied to every project regardless of preset.
+
+# Files that match no rule are classified at this level. Unknown risk escalates.
+defaultRisk: medium
+
+# Findings at or above this severity block merging.
+blockSeverity: high
+
+requireLinkedIssue: true
+
+# Logical check identifiers that MUST report success on the evaluated commit.
+mandatoryChecks:
+  - configuration
+  - secrets
+
+# Paths whose modification is always treated as a change to the trust
+# boundary. Matching files are classified critical.
+protectedPaths:
+  - ".github/workflows/**"
+  - ".github/actions/**"
+  - ".github/CODEOWNERS"
+  - "CODEOWNERS"
+  - "docs/CODEOWNERS"
+  - ".agent-framework/**"
+  - "AGENTS.md"
+  - "**/AGENTS.md"
+  - ".github/dependabot.yml"
+  - ".gitleaks.toml"
+
+riskRules:
+  - id: auth
+    paths: ["**/auth/**", "**/authn/**", "**/authz/**", "**/oauth/**", "**/authentication/**", "**/authorization/**", "**/permissions/**"]
+    risk: high
+    reason: Authentication or authorisation logic
+  - id: crypto
+    paths: ["**/crypto/**", "**/cryptography/**", "**/signing/**", "**/*.pem", "**/*.key"]
+    risk: high
+    reason: Cryptography, keys or signing
+  - id: secrets
+    paths: ["**/secrets/**", "**/.env", "**/.env.*", "**/*secret*"]
+    risk: high
+    reason: Secret material or secret handling
+  - id: iam
+    paths: ["**/iam/**", "**/rbac/**", "**/policies/iam*"]
+    risk: high
+    reason: Identity and access management
+  - id: migrations
+    paths: ["**/migrations/**", "**/migrate/**", "**/*.sql"]
+    risk: high
+    reason: Database schema or data migration
+  - id: release
+    paths: ["**/release/**", ".goreleaser.yaml", ".goreleaser.yml", "**/cosign*"]
+    risk: critical
+    reason: Release and signing trust
+  - id: docs
+    paths: ["docs/**", "**/*.md", "**/*.rst", "**/*.txt"]
+    risk: low
+    reason: Documentation
+
+# Approval floor per risk level. "Independent" is enforced by the engine:
+# the PR author's approvals never count, and approvals must target the
+# evaluated head commit.
+approvals:
+  low:
+    minApprovals: 1
+    humanApprovals: 0
+    allowAutomatedReviewers: true
+  medium:
+    minApprovals: 1
+    humanApprovals: 1
+    allowAutomatedReviewers: true
+  high:
+    minApprovals: 1
+    humanApprovals: 1
+    maintainerApproval: true
+    allowAutomatedReviewers: false
+  critical:
+    minApprovals: 1
+    humanApprovals: 1
+    maintainerApproval: true
+    allowAutomatedReviewers: false

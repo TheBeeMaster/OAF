@@ -1,0 +1,47 @@
+apiVersion: framework/v1alpha1
+kind: Profile
+metadata:
+  id: languages/typescript
+  version: 0.1.0
+  description: TypeScript projects - type checks, ESLint, tests and dependency audit.
+appliesWhen:
+  anyFile: ["tsconfig.json", "**/tsconfig.json"]
+commands:
+  setup: npm ci
+  build: npm run build
+  test: npm test
+  lint: npx eslint .
+  typecheck: npx tsc --noEmit
+checks:
+  - id: ts-typecheck
+    category: typecheck
+    mandatory: true
+    run: npx tsc --noEmit
+    tool: { name: typescript, licence: Apache-2.0 }
+    permissions: { contents: read }
+  - id: ts-lint
+    category: lint
+    mandatory: true
+    run: npx eslint .
+    tool: { name: eslint, licence: MIT }
+    permissions: { contents: read }
+  - id: ts-test
+    category: test
+    mandatory: true
+    run: npm test
+    tool: { name: npm, licence: Artistic-2.0 }
+    permissions: { contents: read }
+  - id: dependencies
+    category: dependencies
+    mandatory: true
+    description: Ecosystem-wide dependency vulnerability scan.
+    run: osv-scanner scan source --recursive .
+    tool: { name: osv-scanner, licence: Apache-2.0, source: "https://github.com/google/osv-scanner" }
+    permissions: { contents: read }
+riskRules:
+  - id: node-dependencies
+    paths: ["**/package.json", "**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock"]
+    risk: medium
+    reason: Dependency trust change
+evidence:
+  - tests

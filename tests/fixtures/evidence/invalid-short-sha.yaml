@@ -1,0 +1,7 @@
+# expect: headSha
+schemaVersion: "0.1.0"
+workItem: 1
+headSha: "abc123"
+change:
+  summary: x
+  claimedRisk: low

@@ -1,0 +1,35 @@
+apiVersion: framework/v1alpha1
+kind: Profile
+metadata:
+  id: artefacts/container
+  version: 0.1.0
+  description: Container images - Dockerfile scan, image vulnerability scan and SBOM.
+appliesWhen:
+  anyFile: ["**/Dockerfile", "**/Containerfile", "**/*.Dockerfile"]
+checks:
+  - id: container-config
+    category: iac
+    mandatory: true
+    description: Dockerfile misconfiguration scan.
+    run: trivy config --exit-code 1 --severity HIGH,CRITICAL .
+    tool: { name: trivy, licence: Apache-2.0, source: "https://github.com/aquasecurity/trivy" }
+    permissions: { contents: read }
+  - id: container-image
+    category: container
+    mandatory: true
+    description: Build the image without pushing and scan it for vulnerabilities.
+    tool: { name: trivy, licence: Apache-2.0 }
+    permissions: { contents: read }
+  - id: container-sbom
+    category: sbom
+    mandatory: false
+    description: Generate an SPDX or CycloneDX SBOM for the built image (required for standard/strict releases).
+    tool: { name: syft, licence: Apache-2.0, source: "https://github.com/anchore/syft" }
+    permissions: { contents: read }
+riskRules:
+  - id: container-definition
+    paths: ["**/Dockerfile", "**/Containerfile", "**/*.Dockerfile", "**/compose*.yaml", "**/docker-compose*.yml"]
+    risk: medium
+    reason: Container build definition and base image trust
+evidence:
+  - image-scan

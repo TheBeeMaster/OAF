@@ -1,0 +1,49 @@
+apiVersion: framework/v1alpha1
+kind: Profile
+metadata:
+  id: infrastructure/terraform
+  version: 0.1.0
+  description: Terraform/OpenTofu modules - fmt, validate, TFLint and IaC security scan.
+appliesWhen:
+  anyFile: ["**/*.tf"]
+commands:
+  setup: tofu init -backend=false
+  format: tofu fmt -check -recursive
+  lint: tflint --recursive
+checks:
+  - id: tf-format
+    category: format
+    mandatory: true
+    run: tofu fmt -check -recursive
+    tool: { name: opentofu, licence: MPL-2.0, source: "https://github.com/opentofu/opentofu" }
+    permissions: { contents: read }
+  - id: tf-validate
+    category: build
+    mandatory: true
+    run: tofu init -backend=false && tofu validate
+    tool: { name: opentofu, licence: MPL-2.0 }
+    permissions: { contents: read }
+  - id: tf-lint
+    category: lint
+    mandatory: true
+    run: tflint --recursive
+    tool: { name: tflint, licence: MPL-2.0, source: "https://github.com/terraform-linters/tflint" }
+    permissions: { contents: read }
+  - id: iac-scan
+    category: iac
+    mandatory: true
+    description: Infrastructure misconfiguration scan.
+    run: trivy config --exit-code 1 --severity HIGH,CRITICAL .
+    tool: { name: trivy, licence: Apache-2.0, source: "https://github.com/aquasecurity/trivy" }
+    permissions: { contents: read }
+riskRules:
+  - id: infrastructure
+    paths: ["**/*.tf", "**/*.tfvars", "**/*.hcl"]
+    risk: high
+    reason: Infrastructure definition
+  - id: tf-lock
+    paths: ["**/.terraform.lock.hcl"]
+    risk: high
+    reason: Provider trust change
+evidence:
+  - plan-summary

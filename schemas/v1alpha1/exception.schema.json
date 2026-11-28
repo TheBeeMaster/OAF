@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oaf.dev/schemas/v1alpha1/exception.schema.json",
+  "title": "OAF policy exception",
+  "description": "A time-limited, authorised exception. Exceptions are only honoured when read from the trusted (base) revision.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "metadata", "finding", "scope", "owner", "justification", "compensatingControls", "approver", "expires"],
+  "properties": {
+    "apiVersion": { "$ref": "common.schema.json#/$defs/apiVersion" },
+    "kind": { "const": "PolicyException" },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check"],
+      "properties": {
+        "check": { "$ref": "common.schema.json#/$defs/checkId" },
+        "fingerprint": { "type": "string", "maxLength": 200 },
+        "rule": { "type": "string", "maxLength": 200 }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paths"],
+      "properties": {
+        "paths": { "$ref": "common.schema.json#/$defs/globList", "minItems": 1 }
+      }
+    },
+    "owner": { "$ref": "common.schema.json#/$defs/login" },
+    "justification": { "type": "string", "minLength": 20, "maxLength": 2000 },
+    "compensatingControls": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "approver": { "$ref": "common.schema.json#/$defs/login" },
+    "expires": { "type": "string", "format": "date" }
+  }
+}

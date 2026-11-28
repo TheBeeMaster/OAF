@@ -1,0 +1,17 @@
+schemaVersion: "0.1.0"
+workItem: 142
+headSha: "0123456789abcdef0123456789abcdef01234567"
+change:
+  summary: Correct token expiry validation
+  claimedRisk: medium
+contributor:
+  runtime: example-agent
+  skills: [engineering/fix-bug, testing/write-tests]
+acceptanceCriteria:
+  - id: AC-1
+    result: satisfied
+    evidence: tests/test_auth.py
+localChecks:
+  - name: unit-tests
+    result: passed
+knownLimitations: []

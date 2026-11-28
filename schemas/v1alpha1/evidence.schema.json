@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oaf.dev/schemas/v1alpha1/evidence.schema.json",
+  "title": "OAF contributor PR evidence",
+  "description": "Contributor-supplied evidence. This is a claim, not proof; trusted evaluators MUST verify it independently.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "workItem", "headSha", "change"],
+  "properties": {
+    "schemaVersion": { "const": "0.1.0" },
+    "workItem": { "type": "integer", "minimum": 1 },
+    "headSha": { "$ref": "common.schema.json#/$defs/gitSha" },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "claimedRisk"],
+      "properties": {
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "claimedRisk": { "$ref": "common.schema.json#/$defs/risk" }
+      }
+    },
+    "contributor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "runtime": { "type": "string", "maxLength": 100 },
+        "model": { "type": "string", "maxLength": 100 },
+        "skills": {
+          "type": "array", "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/skillId" }
+        }
+      }
+    },
+    "acceptanceCriteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "result"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,20}$" },
+          "result": { "enum": ["satisfied", "partial", "not-satisfied", "not-applicable"] },
+          "evidence": { "type": "string", "maxLength": 500 }
+        }
+      }
+    },
+    "localChecks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "result"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "result": { "enum": ["passed", "failed", "skipped", "not-run"] },
+          "command": { "type": "string", "maxLength": 500 }
+        }
+      }
+    },
+    "knownLimitations": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 500 }
+    }
+  }
+}

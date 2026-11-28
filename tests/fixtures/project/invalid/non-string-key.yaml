@@ -1,0 +1,10 @@
+# expect: mapping keys must be strings
+apiVersion: framework/v1alpha1
+kind: Project
+metadata:
+  name: bad
+framework:
+  version: "0.1.0"
+extensions:
+  example.com/x:
+    1: one

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oaf.dev/schemas/v1alpha1/lock.schema.json",
+  "title": "OAF dependency lockfile (skills.lock.yaml / profiles.lock.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "entries"],
+  "properties": {
+    "apiVersion": { "$ref": "common.schema.json#/$defs/apiVersion" },
+    "kind": { "enum": ["SkillsLock", "ProfilesLock"] },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "source", "digest"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/skillId" },
+          "source": {
+            "description": "Either 'builtin' (shipped with the pinned framework version), 'local:<path>', or 'github:<owner>/<repo>/<path>'.",
+            "type": "string",
+            "pattern": "^(builtin|local:[A-Za-z0-9._/-]+|github:[A-Za-z0-9-]+/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*)$"
+          },
+          "commit": { "$ref": "common.schema.json#/$defs/gitSha" },
+          "digest": { "$ref": "common.schema.json#/$defs/digest" },
+          "approvedBy": { "$ref": "common.schema.json#/$defs/login" }
+        },
+        "if": {
+          "properties": { "source": { "pattern": "^github:" } }
+        },
+        "then": { "required": ["commit", "approvedBy"] }
+      }
+    }
+  }
+}

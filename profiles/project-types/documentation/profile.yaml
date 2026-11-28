@@ -1,0 +1,26 @@
+apiVersion: framework/v1alpha1
+kind: Profile
+metadata:
+  id: project-types/documentation
+  version: 0.1.0
+  description: Documentation repositories - Markdown lint and link checks. No build, SAST or coverage requirements.
+appliesWhen:
+  anyFile: ["**/*.md"]
+commands:
+  lint: npx markdownlint-cli2 "**/*.md"
+checks:
+  - id: docs-lint
+    category: docs
+    mandatory: true
+    run: npx markdownlint-cli2 "**/*.md"
+    tool: { name: markdownlint-cli2, licence: MIT, source: "https://github.com/DavidAnson/markdownlint-cli2" }
+    permissions: { contents: read }
+  - id: docs-links
+    category: docs
+    mandatory: false
+    description: External link checks are advisory because remote sites are outside contributor control.
+    run: lychee --offline "**/*.md"
+    tool: { name: lychee, licence: Apache-2.0, source: "https://github.com/lycheeverse/lychee" }
+    permissions: { contents: read }
+skills:
+  - engineering/documentation
