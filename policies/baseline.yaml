@@ -36,6 +36,7 @@ protectedPaths:
   - "**/AGENTS.md"
   - ".github/dependabot.yml"
   - ".gitleaks.toml"
+  - ".gitleaksignore"
 
 riskRules:
   - id: auth

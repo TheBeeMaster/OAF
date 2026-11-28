@@ -169,7 +169,7 @@ func TestExamples(t *testing.T) {
 	}
 	for name, checks := range want {
 		t.Run(name, func(t *testing.T) {
-			dir := copyDir(t, filepath.Join("..", "..", "examples", name))
+			dir := copyDir(t, filepath.Join("..", "..", "..", "examples", name))
 			code, out, errs := run(t, dir, "policy", "requirements", "--json")
 			if code != ExitOK {
 				t.Fatalf("%d %s %s", code, out, errs)
@@ -202,7 +202,7 @@ func TestExamples(t *testing.T) {
 }
 
 func TestPolicyEvaluateOfflineFacts(t *testing.T) {
-	dir := copyDir(t, filepath.Join("..", "..", "examples", "docs-site"))
+	dir := copyDir(t, filepath.Join("..", "..", "..", "examples", "docs-site"))
 	head := strings.Repeat("1", 40)
 	facts := map[string]any{
 		"repository": "o/r", "number": 1, "author": "contributor", "headSha": head,
@@ -236,7 +236,7 @@ func TestPolicyEvaluateOfflineFacts(t *testing.T) {
 }
 
 func TestPREvidenceIsSchemaValid(t *testing.T) {
-	code, out, errs := run(t, filepath.Join("..", ".."), "pr", "evidence", "--work-item", "7", "--summary", `quote " test`, "--risk", "medium", "--skills", "engineering/fix-bug")
+	code, out, errs := run(t, filepath.Join("..", "..", ".."), "pr", "evidence", "--work-item", "7", "--summary", `quote " test`, "--risk", "medium", "--skills", "engineering/fix-bug")
 	if code != ExitOK {
 		t.Fatalf("%d %s", code, errs)
 	}

@@ -43,7 +43,7 @@ jobs:
           cache: false
       - name: Build af
         run: |
-          go build -C .oaf-framework -trimpath -o "$RUNNER_TEMP/af" ./packages/cli
+          go build -C .oaf-framework -trimpath -o "$RUNNER_TEMP/af" ./packages/cli/af
           rm -rf .oaf-framework
       - name: Handle command or reconcile
         env:
