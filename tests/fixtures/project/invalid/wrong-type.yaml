@@ -1,0 +1,10 @@
+# expect: requireClaim
+apiVersion: framework/v1alpha1
+kind: Project
+metadata:
+  name: bad
+framework:
+  version: "0.1.0"
+work:
+  allocation:
+    requireClaim: "yes"

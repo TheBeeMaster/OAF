@@ -1,0 +1,46 @@
+# Open Agent Framework project manifest.
+# Schema: https://github.com/TheBeeMaster/OAF/blob/main/schemas/v1alpha1/project.schema.json
+# Validate locally with: af validate
+apiVersion: framework/v1alpha1
+kind: Project
+metadata:
+  name: {{printf "%q" .Name}}
+framework:
+  version: ">=0.1.0 <0.2.0"
+{{- if .Profiles}}
+profiles:
+{{- range .Profiles}}
+  - {{.}}
+{{- end}}
+{{- end}}
+work:
+  sources: [issues, pullRequests, failedChecks]
+  allocation:
+    strategy: priority
+    requireClaim: true
+    leaseDurationSeconds: 7200
+    maxTasksPerAgent: 1
+  contributors:
+    allowExternal: true
+    requireFork: true
+{{- if .Commands}}
+commands:
+{{- range $k, $v := .Commands}}
+  {{$k}}: {{printf "%q" $v}}
+{{- end}}
+{{- end}}
+governance:
+  # baseline | standard | strict. Presets can only add requirements.
+  preset: baseline
+  maintainers:
+{{- range .Maintainers}}
+    - {{.}}
+{{- end}}
+  # Required by the standard and strict presets.
+  securityReviewers:
+{{- range .Maintainers}}
+    - {{.}}
+{{- end}}
+  merge:
+    strategy: squash
+    requireLinkedIssue: true

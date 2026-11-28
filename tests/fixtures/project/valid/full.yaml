@@ -1,0 +1,54 @@
+apiVersion: framework/v1alpha1
+kind: Project
+metadata:
+  name: example-service
+  description: Full-featured manifest exercising every core key.
+framework:
+  version: ">=0.1.0 <0.2.0"
+profiles:
+  - languages/python
+  - id: artefacts/container
+    paths: ["deploy/**"]
+work:
+  sources: [issues, pullRequests, securityAlerts, failedChecks]
+  allocation:
+    strategy: priority
+    requireClaim: true
+    leaseDurationSeconds: 7200
+    maxTasksPerAgent: 1
+  contributors:
+    allowExternal: true
+    requireFork: true
+skills:
+  inheritFromProfiles: true
+  include: [core/discover-work]
+  local: [.agent-framework/skills]
+commands:
+  setup: make setup
+  test: make test
+governance:
+  preset: standard
+  maintainers: [alice]
+  securityReviewers: [bob]
+  reviewers: [carol]
+  automatedReviewers: ["review-bot[bot]"]
+  trustCollaborators: false
+  merge:
+    strategy: squash
+    requireLinkedIssue: true
+  approvals:
+    low:
+      minApprovals: 2
+policy:
+  defaultRisk: high
+  riskRules:
+    - paths: ["billing/**"]
+      risk: high
+      reason: Payment processing
+  requiredChecks: [integration-tests]
+  protectedPaths: ["deploy/prod/**"]
+security:
+  blockSeverity: medium
+extensions:
+  example.com/notifier:
+    channel: dev

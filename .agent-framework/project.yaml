@@ -1,0 +1,62 @@
+# Open Agent Framework project manifest for the framework repository itself.
+# This repository is the first reference implementation (dogfooding).
+# Schema: schemas/v1alpha1/project.schema.json. Validate with: af validate
+apiVersion: framework/v1alpha1
+kind: Project
+metadata:
+  name: oaf
+  description: The Open Agent Framework specification, policy engine, skills and reference CLI.
+framework:
+  version: ">=0.1.0 <0.2.0"
+profiles:
+  - languages/go
+work:
+  sources: [issues, pullRequests, failedChecks]
+  allocation:
+    strategy: priority
+    requireClaim: true
+    leaseDurationSeconds: 7200
+    maxTasksPerAgent: 1
+  contributors:
+    allowExternal: true
+    requireFork: true
+commands:
+  build: go build ./...
+  test: go test ./...
+  lint: go vet ./... && gofmt -l .
+  format: gofmt -w .
+governance:
+  # Baseline while the project has a single maintainer (docs/adr/0006).
+  preset: baseline
+  maintainers:
+    - TheBeeMaster
+  securityReviewers:
+    - TheBeeMaster
+  merge:
+    strategy: squash
+    requireLinkedIssue: true
+policy:
+  # The framework's own enforcement mechanisms are trust boundaries.
+  riskRules:
+    - id: enforcement
+      paths:
+        - "packages/engine/**"
+        - "packages/cli/**"
+        - "schemas/**"
+        - "policies/**"
+        - "profiles/**"
+        - "templates/**"
+        - "go.mod"
+        - "go.sum"
+      risk: critical
+      reason: Framework enforcement mechanism, contract or dependency trust
+    - id: skills
+      paths: ["skills/**"]
+      risk: high
+      reason: Agent instructions distributed to consumers
+    - id: specification
+      paths: ["spec/**", "docs/adr/**", "framework.md", "GOVERNANCE.md", "SECURITY.md"]
+      risk: medium
+      reason: Normative specification or governance text
+  requiredChecks:
+    - workflow-lint

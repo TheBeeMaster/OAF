@@ -1,0 +1,10 @@
+# expect: result
+schemaVersion: "0.1.0"
+workItem: 1
+headSha: "0123456789abcdef0123456789abcdef01234567"
+change:
+  summary: x
+  claimedRisk: low
+localChecks:
+  - name: tests
+    result: probably-fine

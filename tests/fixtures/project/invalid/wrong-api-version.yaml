@@ -1,0 +1,7 @@
+# expect: apiVersion
+apiVersion: framework/v2
+kind: Project
+metadata:
+  name: bad
+framework:
+  version: "0.1.0"

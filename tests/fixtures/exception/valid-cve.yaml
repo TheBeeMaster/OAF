@@ -1,0 +1,14 @@
+apiVersion: framework/v1alpha1
+kind: PolicyException
+metadata:
+  id: ghsa-xxxx-legacy-parser
+finding:
+  check: dependencies
+  fingerprint: GHSA-xxxx-xxxx-xxxx
+scope:
+  paths: ["legacy/**"]
+owner: alice
+justification: No fixed version exists upstream; the vulnerable code path is unreachable from our entry points.
+compensatingControls: Input to the legacy parser is restricted to trusted internal files.
+approver: bob
+expires: 2026-12-31

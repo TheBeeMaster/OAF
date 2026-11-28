@@ -1,0 +1,31 @@
+# Baseline preset: exactly the mandatory baseline, nothing more.
+# Suitable for small projects and solo maintainers (see docs/adr/0006).
+apiVersion: framework/v1alpha1
+kind: Policy
+metadata:
+  id: baseline
+  version: 0.1.0
+  description: The mandatory baseline with no additional requirements.
+defaultRisk: medium
+blockSeverity: high
+requireLinkedIssue: true
+mandatoryChecks: [configuration, secrets]
+approvals:
+  low:
+    minApprovals: 1
+    humanApprovals: 0
+    allowAutomatedReviewers: true
+  medium:
+    minApprovals: 1
+    humanApprovals: 1
+    allowAutomatedReviewers: true
+  high:
+    minApprovals: 1
+    humanApprovals: 1
+    maintainerApproval: true
+    allowAutomatedReviewers: false
+  critical:
+    minApprovals: 1
+    humanApprovals: 1
+    maintainerApproval: true
+    allowAutomatedReviewers: false

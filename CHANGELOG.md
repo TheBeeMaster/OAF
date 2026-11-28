@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Normative specification 0.1.0 (`spec/`) and `framework/v1alpha1` JSON Schemas for project,
+  profile, policy, evidence, lockfile and exception documents, with conformance fixtures.
+- Mandatory baseline policy and `baseline`, `standard` and `strict` presets. Configuration can
+  strengthen but never weaken them.
+- Built-in profiles: base, Go, Python, TypeScript, Terraform/OpenTofu, container, documentation.
+- Seventeen core Agent Skills covering onboarding, work discovery and claims, planning,
+  implementation, bug fixing, testing, PR creation, independent review, architecture review,
+  security review, CI and dependency remediation, documentation and handover.
+- Policy engine with:
+  - strict configuration loading;
+  - deterministic profile composition;
+  - trusted risk classification;
+  - fail-closed merge eligibility;
+  - claim protocol decisions;
+  - work discovery ranking.
+- `af` reference CLI: `validate`, `init`, `doctor`, `profiles`, `policy`, `pr`, `work`, `review`,
+  `skills`, `claims`.
+- Reusable `oaf-checks` workflow, the trusted `oaf-gate` workflow, and the `oaf-commands` handler
+  and reconciler.
+- Adoption templates and six example projects.
+
+### Security
+
+- Known limitation: on baseline enforcement, users with write access can forge Actions-sourced
+  `oaf/merge-eligible` statuses. See ADR 0004 and the threat model.

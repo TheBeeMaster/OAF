@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TheBeeMaster/OAF/schemas/v1alpha1/profile.schema.json",
+  "title": "OAF profile (profiles/**/profile.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "metadata"],
+  "properties": {
+    "apiVersion": { "$ref": "common.schema.json#/$defs/apiVersion" },
+    "kind": { "const": "Profile" },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "description"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/profileId" },
+        "version": { "$ref": "common.schema.json#/$defs/semver" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 500 }
+      }
+    },
+    "appliesWhen": { "$ref": "common.schema.json#/$defs/applicability" },
+    "requires": {
+      "type": "array", "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/profileId" }
+    },
+    "conflicts": {
+      "type": "array", "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/profileId" }
+    },
+    "commands": {
+      "description": "Default development commands contributed by this profile. Two profiles defining the same command differently is a composition conflict unless the project defines that command explicitly.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setup": { "$ref": "common.schema.json#/$defs/command" },
+        "build": { "$ref": "common.schema.json#/$defs/command" },
+        "test": { "$ref": "common.schema.json#/$defs/command" },
+        "lint": { "$ref": "common.schema.json#/$defs/command" },
+        "format": { "$ref": "common.schema.json#/$defs/command" },
+        "typecheck": { "$ref": "common.schema.json#/$defs/command" },
+        "docs": { "$ref": "common.schema.json#/$defs/command" }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/check" }
+    },
+    "riskRules": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/riskRule" }
+    },
+    "skills": {
+      "type": "array", "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/skillId" }
+    },
+    "evidence": {
+      "description": "Evidence keys a PR touching this profile's scope is expected to provide.",
+      "type": "array", "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }
+    }
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "category", "mandatory"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/checkId" },
+        "category": {
+          "enum": ["build", "test", "lint", "format", "typecheck", "sast", "secrets", "dependencies", "iac", "container", "licence", "sbom", "provenance", "docs", "policy", "coverage"]
+        },
+        "mandatory": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 300 },
+        "run": { "$ref": "common.schema.json#/$defs/command" },
+        "appliesWhen": { "$ref": "common.schema.json#/$defs/applicability" },
+        "tool": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "licence"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+            "version": { "type": "string", "maxLength": 50 },
+            "licence": { "type": "string", "minLength": 1, "maxLength": 50 },
+            "source": { "type": "string", "maxLength": 300 }
+          }
+        },
+        "permissions": {
+          "description": "GitHub token permissions the check requires. Untrusted-code checks MUST NOT require write permissions.",
+          "type": "object",
+          "additionalProperties": { "enum": ["read", "none"] }
+        }
+      }
+    }
+  }
+}

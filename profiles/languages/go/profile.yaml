@@ -1,0 +1,53 @@
+apiVersion: framework/v1alpha1
+kind: Profile
+metadata:
+  id: languages/go
+  version: 0.1.0
+  description: Go modules - build, vet, test, vulnerability and SAST checks.
+appliesWhen:
+  anyFile: ["go.mod", "**/go.mod"]
+commands:
+  build: go build ./...
+  test: go test ./...
+  lint: go vet ./...
+  format: gofmt -l .
+checks:
+  - id: go-build
+    category: build
+    mandatory: true
+    run: go build ./...
+    tool: { name: go, licence: BSD-3-Clause }
+    permissions: { contents: read }
+  - id: go-test
+    category: test
+    mandatory: true
+    run: go test -race ./...
+    tool: { name: go, licence: BSD-3-Clause }
+    permissions: { contents: read }
+  - id: go-lint
+    category: lint
+    mandatory: true
+    run: go vet ./... && test -z "$(gofmt -l .)"
+    tool: { name: go, licence: BSD-3-Clause }
+    permissions: { contents: read }
+  - id: go-vuln
+    category: dependencies
+    mandatory: true
+    description: Reachability-aware vulnerability scan of Go dependencies and standard library.
+    run: govulncheck ./...
+    tool: { name: govulncheck, licence: BSD-3-Clause, source: "https://golang.org/x/vuln" }
+    permissions: { contents: read }
+  - id: dependencies
+    category: dependencies
+    mandatory: true
+    description: Ecosystem-wide dependency vulnerability scan.
+    run: osv-scanner scan source --recursive .
+    tool: { name: osv-scanner, licence: Apache-2.0, source: "https://github.com/google/osv-scanner" }
+    permissions: { contents: read }
+riskRules:
+  - id: go-dependencies
+    paths: ["**/go.mod", "**/go.sum"]
+    risk: medium
+    reason: Dependency trust change
+evidence:
+  - tests

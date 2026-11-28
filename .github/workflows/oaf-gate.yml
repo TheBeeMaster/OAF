@@ -1,0 +1,73 @@
+# OAF trusted merge gate.
+#
+# SECURITY: this workflow runs with a write-scoped token in the context of the
+# DEFAULT BRANCH. It MUST NOT check out, build or execute pull request code.
+# It builds af from the default-branch checkout (trusted), reads PR metadata
+# through the API as data, and publishes the "oaf/merge-eligible" commit
+# status on the PR head commit. See docs/adr/0004-trusted-gate.md.
+#
+# Repository settings required (af doctor checks them):
+# - an Actions event policy that allows pull_request_target for this file
+#   (public repositories block pull_request_target by default from 2026-12-02);
+# - a ruleset requiring the "oaf/merge-eligible" status from GitHub Actions.
+name: OAF gate
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review, labeled, unlabeled]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number (empty evaluates all open PRs)
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: oaf-gate-${{ github.event.pull_request.number || inputs.pr || 'sweep' }}
+  cancel-in-progress: true
+
+jobs:
+  evaluate:
+    name: oaf-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      checks: read
+      statuses: write
+    steps:
+      # Default-branch checkout only. Never pass a PR ref here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build af from the default branch
+        run: go build -trimpath -o "$RUNNER_TEMP/af" ./packages/cli/af
+      - name: Evaluate merge eligibility
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          args=(--all-open)
+          if [[ -n "${PR_NUMBER:-}" ]]; then
+            [[ "$PR_NUMBER" =~ ^[0-9]+$ ]] || { echo "::error::invalid PR number"; exit 1; }
+            args=(--pr "$PR_NUMBER" --wait 30m)
+          fi
+          code=0
+          "$RUNNER_TEMP/af" policy evaluate "${args[@]}" --publish-status --target-url "$RUN_URL" > "$RUNNER_TEMP/gate.txt" || code=$?
+          { echo '```'; cat "$RUNNER_TEMP/gate.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/gate.txt"
+          # Exit 0 = eligible, 1 = not eligible: the published status carries the
+          # result. Any other code is an evaluator error and fails this job; the
+          # status is left pending or error, which blocks merging (fail closed).
+          [[ "$code" -le 1 ]]

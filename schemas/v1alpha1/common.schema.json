@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TheBeeMaster/OAF/schemas/v1alpha1/common.schema.json",
+  "title": "OAF common definitions",
+  "$defs": {
+    "apiVersion": { "const": "framework/v1alpha1" },
+    "risk": { "enum": ["low", "medium", "high", "critical"] },
+    "severity": { "enum": ["low", "medium", "high", "critical"] },
+    "profileId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$",
+      "maxLength": 128
+    },
+    "skillId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$",
+      "maxLength": 128
+    },
+    "checkId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "maxLength": 64
+    },
+    "login": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}(\\[bot\\])?$"
+    },
+    "glob": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "globList": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/glob" },
+      "uniqueItems": true
+    },
+    "gitSha": { "type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$" },
+    "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+    },
+    "extensionKey": {
+      "description": "Extensions MUST be namespaced with a domain prefix, e.g. 'example.com/feature'.",
+      "type": "string",
+      "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+/[a-z0-9][a-z0-9-]*$"
+    },
+    "riskRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["paths", "risk", "reason"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        "paths": { "$ref": "#/$defs/globList", "minItems": 1 },
+        "risk": { "$ref": "#/$defs/risk" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 300 }
+      }
+    },
+    "applicability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "always": { "type": "boolean" },
+        "anyFile": { "$ref": "#/$defs/globList" }
+      }
+    },
+    "command": { "type": "string", "minLength": 1, "maxLength": 1000 },
+    "approvalRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minApprovals": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "humanApprovals": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "maintainerApproval": { "type": "boolean" },
+        "securityApproval": { "type": "boolean" },
+        "allowAutomatedReviewers": { "type": "boolean" }
+      }
+    },
+    "approvalTable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "low": { "$ref": "#/$defs/approvalRule" },
+        "medium": { "$ref": "#/$defs/approvalRule" },
+        "high": { "$ref": "#/$defs/approvalRule" },
+        "critical": { "$ref": "#/$defs/approvalRule" }
+      }
+    }
+  }
+}

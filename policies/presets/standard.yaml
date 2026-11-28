@@ -1,0 +1,33 @@
+# Standard preset: risk-based human approval (framework.md section 8.2).
+apiVersion: framework/v1alpha1
+kind: Policy
+metadata:
+  id: standard
+  version: 0.1.0
+  description: Risk-based human approval on top of the mandatory baseline.
+defaultRisk: medium
+blockSeverity: high
+requireLinkedIssue: true
+mandatoryChecks: [configuration, secrets]
+approvals:
+  low:
+    minApprovals: 1
+    humanApprovals: 0
+    allowAutomatedReviewers: true
+  medium:
+    minApprovals: 2
+    humanApprovals: 1
+    maintainerApproval: true
+    allowAutomatedReviewers: true
+  high:
+    minApprovals: 2
+    humanApprovals: 2
+    maintainerApproval: true
+    securityApproval: true
+    allowAutomatedReviewers: false
+  critical:
+    minApprovals: 2
+    humanApprovals: 2
+    maintainerApproval: true
+    securityApproval: true
+    allowAutomatedReviewers: false

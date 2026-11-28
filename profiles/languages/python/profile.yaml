@@ -1,0 +1,46 @@
+apiVersion: framework/v1alpha1
+kind: Profile
+metadata:
+  id: languages/python
+  version: 0.1.0
+  description: Python projects - Ruff, pytest, Bandit and dependency audit.
+appliesWhen:
+  anyFile: ["pyproject.toml", "**/pyproject.toml", "setup.py", "requirements*.txt", "**/requirements*.txt"]
+commands:
+  setup: python -m pip install -e .[dev]
+  test: python -m pytest
+  lint: ruff check .
+  format: ruff format --check .
+checks:
+  - id: python-lint
+    category: lint
+    mandatory: true
+    run: ruff check . && ruff format --check .
+    tool: { name: ruff, licence: MIT, source: "https://github.com/astral-sh/ruff" }
+    permissions: { contents: read }
+  - id: python-test
+    category: test
+    mandatory: true
+    run: python -m pytest
+    tool: { name: pytest, licence: MIT }
+    permissions: { contents: read }
+  - id: python-sast
+    category: sast
+    mandatory: true
+    run: bandit -r . -x ./tests,./.venv -ll
+    tool: { name: bandit, licence: Apache-2.0, source: "https://github.com/PyCQA/bandit" }
+    permissions: { contents: read }
+  - id: dependencies
+    category: dependencies
+    mandatory: true
+    description: Ecosystem-wide dependency vulnerability scan.
+    run: osv-scanner scan source --recursive .
+    tool: { name: osv-scanner, licence: Apache-2.0, source: "https://github.com/google/osv-scanner" }
+    permissions: { contents: read }
+riskRules:
+  - id: python-dependencies
+    paths: ["**/pyproject.toml", "**/requirements*.txt", "**/uv.lock", "**/poetry.lock"]
+    risk: medium
+    reason: Dependency trust change
+evidence:
+  - tests

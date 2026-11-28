@@ -1,0 +1,14 @@
+# expect: expires
+apiVersion: framework/v1alpha1
+kind: PolicyException
+metadata:
+  id: bad-date
+finding:
+  check: secrets
+scope:
+  paths: ["**"]
+owner: alice
+justification: A justification that is long enough to pass.
+compensatingControls: none
+approver: bob
+expires: "next tuesday"

@@ -1,0 +1,33 @@
+# Strict preset: human approval for every PR and stronger sensitive-path review.
+apiVersion: framework/v1alpha1
+kind: Policy
+metadata:
+  id: strict
+  version: 0.1.0
+  description: Human approval for every change; security and maintainer approval for elevated risk.
+defaultRisk: high
+blockSeverity: medium
+requireLinkedIssue: true
+mandatoryChecks: [configuration, secrets]
+approvals:
+  low:
+    minApprovals: 1
+    humanApprovals: 1
+    allowAutomatedReviewers: false
+  medium:
+    minApprovals: 2
+    humanApprovals: 1
+    maintainerApproval: true
+    allowAutomatedReviewers: false
+  high:
+    minApprovals: 2
+    humanApprovals: 2
+    maintainerApproval: true
+    securityApproval: true
+    allowAutomatedReviewers: false
+  critical:
+    minApprovals: 2
+    humanApprovals: 2
+    maintainerApproval: true
+    securityApproval: true
+    allowAutomatedReviewers: false

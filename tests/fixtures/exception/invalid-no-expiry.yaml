@@ -1,0 +1,13 @@
+# expect: expires
+apiVersion: framework/v1alpha1
+kind: PolicyException
+metadata:
+  id: forever
+finding:
+  check: secrets
+scope:
+  paths: ["**"]
+owner: alice
+justification: We would like this to be permanent please.
+compensatingControls: none
+approver: bob

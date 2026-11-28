@@ -1,0 +1,9 @@
+# expect: already defined
+apiVersion: framework/v1alpha1
+kind: Project
+metadata:
+  name: bad
+framework:
+  version: "0.1.0"
+metadata:
+  name: again

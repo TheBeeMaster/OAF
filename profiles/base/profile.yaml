@@ -1,0 +1,46 @@
+# The base profile is always applied. It carries the controls that are
+# meaningful for every repository regardless of language or platform.
+apiVersion: framework/v1alpha1
+kind: Profile
+metadata:
+  id: base
+  version: 0.1.0
+  description: Configuration validation, secret scanning, traceability and core agent skills.
+appliesWhen:
+  always: true
+checks:
+  - id: configuration
+    category: policy
+    mandatory: true
+    description: Validate .agent-framework configuration against the versioned schemas.
+    run: af validate
+    tool: { name: af, licence: Apache-2.0 }
+    permissions: { contents: read }
+  - id: secrets
+    category: secrets
+    mandatory: true
+    description: Scan proposed changes and history for committed credentials.
+    run: gitleaks git --redact --exit-code 1
+    tool: { name: gitleaks, version: "8.30.1", licence: MIT, source: "https://github.com/gitleaks/gitleaks" }
+    permissions: { contents: read }
+skills:
+  - core/onboard
+  - core/discover-work
+  - core/claim-work
+  - core/release-work
+  - core/triage
+  - core/plan
+  - core/create-pr
+  - core/handover
+  - engineering/implement-feature
+  - engineering/fix-bug
+  - engineering/review-pr
+  - engineering/architecture-review
+  - engineering/documentation
+  - testing/write-tests
+  - security/security-review
+  - operations/remediate-ci
+  - security/dependency-remediation
+evidence:
+  - work-item
+  - head-sha

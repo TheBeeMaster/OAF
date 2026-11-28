@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/TheBeeMaster/OAF/schemas/v1alpha1/project.schema.json",
+  "title": "OAF project manifest (.agent-framework/project.yaml)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "metadata", "framework"],
+  "properties": {
+    "apiVersion": { "$ref": "common.schema.json#/$defs/apiVersion" },
+    "kind": { "const": "Project" },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$" },
+        "description": { "type": "string", "maxLength": 500 }
+      }
+    },
+    "framework": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version"],
+      "properties": {
+        "version": {
+          "description": "Semantic version constraint: space-separated comparators, e.g. '>=0.1.0 <0.2.0', or an exact version.",
+          "type": "string",
+          "pattern": "^((>=|<=|>|<|=)?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?)( +(>=|<=|>|<|=)?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?)*$"
+        }
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "oneOf": [
+          { "$ref": "common.schema.json#/$defs/profileId" },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "properties": {
+              "id": { "$ref": "common.schema.json#/$defs/profileId" },
+              "paths": { "$ref": "common.schema.json#/$defs/globList", "minItems": 1 }
+            }
+          }
+        ]
+      }
+    },
+    "work": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": ["issues", "pullRequests", "failedChecks", "securityAlerts", "releases", "discussions"]
+          }
+        },
+        "allocation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "strategy": { "enum": ["priority"] },
+            "requireClaim": { "type": "boolean" },
+            "leaseDurationSeconds": { "type": "integer", "minimum": 600, "maximum": 604800 },
+            "maxTasksPerAgent": { "type": "integer", "minimum": 1, "maximum": 20 }
+          }
+        },
+        "contributors": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allowExternal": { "type": "boolean" },
+            "requireFork": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "skills": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "inheritFromProfiles": { "type": "boolean" },
+        "include": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/skillId" }
+        },
+        "local": {
+          "description": "Repository-relative directories containing local skills.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[A-Za-z0-9._-][A-Za-z0-9._/-]*$" }
+        },
+        "lockfile": { "type": "string", "pattern": "^[A-Za-z0-9._-][A-Za-z0-9._/-]*$" }
+      }
+    },
+    "commands": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "setup": { "$ref": "common.schema.json#/$defs/command" },
+        "build": { "$ref": "common.schema.json#/$defs/command" },
+        "test": { "$ref": "common.schema.json#/$defs/command" },
+        "lint": { "$ref": "common.schema.json#/$defs/command" },
+        "format": { "$ref": "common.schema.json#/$defs/command" },
+        "typecheck": { "$ref": "common.schema.json#/$defs/command" },
+        "docs": { "$ref": "common.schema.json#/$defs/command" }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preset": { "enum": ["baseline", "standard", "strict"] },
+        "maintainers": {
+          "type": "array", "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/login" }
+        },
+        "securityReviewers": {
+          "type": "array", "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/login" }
+        },
+        "reviewers": {
+          "type": "array", "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/login" }
+        },
+        "automatedReviewers": {
+          "description": "Identities (bots or agents) whose approvals MAY count where the resolved approval rule sets allowAutomatedReviewers. They never count as human approvals.",
+          "type": "array", "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/login" }
+        },
+        "trustCollaborators": {
+          "description": "If true, approvals from accounts with OWNER, MEMBER or COLLABORATOR association count as authorised reviewers.",
+          "type": "boolean"
+        },
+        "merge": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "strategy": { "enum": ["squash", "merge", "rebase"] },
+            "requireLinkedIssue": { "type": "boolean" }
+          }
+        },
+        "approvals": {
+          "description": "Per-risk approval overrides. These MAY only strengthen the resolved preset.",
+          "$ref": "common.schema.json#/$defs/approvalTable"
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "defaultRisk": { "$ref": "common.schema.json#/$defs/risk" },
+        "riskRules": {
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/riskRule" }
+        },
+        "requiredChecks": {
+          "type": "array", "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/checkId" }
+        },
+        "protectedPaths": { "$ref": "common.schema.json#/$defs/globList" },
+        "exceptionsDir": { "type": "string", "pattern": "^[A-Za-z0-9._-][A-Za-z0-9._/-]*$" }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "blockSeverity": {
+          "description": "Minimum finding severity that blocks merging. MAY only be made stricter (lower) than the baseline.",
+          "$ref": "common.schema.json#/$defs/severity"
+        }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/extensionKey" },
+      "additionalProperties": { "type": "object" }
+    }
+  }
+}
