@@ -244,3 +244,42 @@ func TestPREvidenceIsSchemaValid(t *testing.T) {
 		t.Fatalf("unexpected evidence:\n%s", out)
 	}
 }
+
+func TestPolicyEvaluateRecoveryOffline(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, ".agent-framework"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// Broken trusted configuration.
+	if err := os.WriteFile(filepath.Join(dir, ".agent-framework", "project.yaml"), []byte("apiVersion: nope\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	head := strings.Repeat("2", 40)
+	facts := map[string]any{
+		"repository": "owner/r", "number": 3, "author": "contributor", "headSha": head,
+		"files": []map[string]string{{"path": ".agent-framework/project.yaml"}}, "linkedIssues": []int{1},
+		"checks": []map[string]string{
+			{"name": "oaf / configuration", "status": "completed", "conclusion": "success", "headSha": head},
+			{"name": "oaf / secrets", "status": "completed", "conclusion": "success", "headSha": head},
+		},
+		"reviews": []map[string]string{{"author": "owner", "authorType": "User", "association": "OWNER",
+			"state": "APPROVED", "commitId": head, "submittedAt": "2026-11-01T00:00:00Z"}},
+	}
+	p := filepath.Join(t.TempDir(), "facts.json")
+	b, _ := json.Marshal(facts)
+	if err := os.WriteFile(p, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, errs := run(t, dir, "policy", "evaluate", "--facts", p, "--recovery-owner", "owner"); code != ExitOK || !strings.Contains(out, "recovery-mode") {
+		t.Fatalf("repair PR should be eligible in recovery mode: %d %s %s", code, out, errs)
+	}
+	// A non-repair change with broken configuration is a runtime error.
+	facts["files"] = []map[string]string{{"path": "src/app.go"}}
+	b, _ = json.Marshal(facts)
+	if err := os.WriteFile(p, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, _ := run(t, dir, "policy", "evaluate", "--facts", p, "--recovery-owner", "owner"); code != ExitRuntime {
+		t.Fatalf("non-repair PR with invalid trusted config must fail with exit 3, got %d", code)
+	}
+}

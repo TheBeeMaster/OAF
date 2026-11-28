@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Configuration-repair PRs can be evaluated in recovery mode while the trusted configuration is
+  invalid, instead of every PR being blocked (#9).
 - Closed issues now move to `status:completed` (or have their status labels cleared when closed
   as not planned), and active leases are released (#25).
 

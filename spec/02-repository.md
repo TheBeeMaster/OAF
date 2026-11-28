@@ -78,10 +78,13 @@ request as ineligible. The exception is a pull request whose purpose is to repai
 configuration. Its eligibility MUST then be evaluated against the framework baseline with risk
 `critical`.
 
-> **Reference implementation gap:** when the trusted configuration is invalid,
-> `af policy evaluate --publish-status` publishes `error` on every evaluated head, which blocks
-> merging, and exits with code 3. It does not yet evaluate repair PRs against the baseline
-> (issue #9), so a repair PR currently needs a maintainer to merge it through an audited bypass.
+**Reference implementation:** when the trusted configuration is invalid,
+`af policy evaluate --publish-status` publishes `error` on every non-repair head and exits with
+code 3. A repair PR is one whose complete file list, including rename sources, lies within
+`.agent-framework/**`. It is evaluated against the embedded baseline at critical risk, with only
+the baseline mandatory checks required. Only the repository owner counts as maintainer, and only
+when the owner is a user account. Repair PRs in organisation-owned repositories therefore stay
+blocked until an administrator intervenes (fail closed).
 
 ## 2.7 Reference implementation coverage (informative)
 
