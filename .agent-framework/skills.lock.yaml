@@ -26,6 +26,9 @@ entries:
   - id: core/triage
     source: builtin
     digest: "sha256:946fecddf6ca77ebf06bf69ebfa5d316032393a71f44409f38b4425ee33a82d9"
+  - id: engineering/architecture-review
+    source: builtin
+    digest: "sha256:269cfa66836a0a099122734272d310685259bb3d286cb09d80c82d47aa47c32c"
   - id: engineering/documentation
     source: builtin
     digest: "sha256:c4c427340d39864fe01e2dc4259ed39a87bff9a9b95d87249232e783785ec260"

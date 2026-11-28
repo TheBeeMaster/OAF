@@ -35,6 +35,7 @@ skills:
   - engineering/implement-feature
   - engineering/fix-bug
   - engineering/review-pr
+  - engineering/architecture-review
   - engineering/documentation
   - testing/write-tests
   - security/security-review

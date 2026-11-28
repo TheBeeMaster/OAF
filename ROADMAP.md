@@ -12,7 +12,7 @@ file records milestones and their exit criteria. Status as of 2026-11-28.
 - [x] Repository documentation, normative specification 0.1.0 (`spec/`)
 - [x] `framework/v1alpha1` schemas with valid and invalid fixtures
 - [x] Issue forms, PR template, managed labels (template)
-- [x] 16 core skills (Agent Skills format)
+- [x] 17 core skills (Agent Skills format)
 - [x] CI: build, cross-platform tests, lint, govulncheck, osv-scanner (vulnerabilities and
   licences), gitleaks, actionlint, SHA-pin enforcement
 

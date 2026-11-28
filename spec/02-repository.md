@@ -78,6 +78,20 @@ request as ineligible. The exception is a pull request whose purpose is to repai
 configuration. Its eligibility MUST then be evaluated against the framework baseline with risk
 `critical`.
 
-> **Reference implementation gap:** `af policy evaluate` currently refuses to evaluate at all when
-> the trusted configuration is invalid. That is fail closed, but a repair PR must then be merged
-> by a maintainer through an audited bypass. Tracked in the backlog.
+> **Reference implementation gap:** when the trusted configuration is invalid,
+> `af policy evaluate --publish-status` publishes `error` on every evaluated head, which blocks
+> merging, and exits with code 3. It does not yet evaluate repair PRs against the baseline
+> (issue #9), so a repair PR currently needs a maintainer to merge it through an audited bypass.
+
+## 2.7 Reference implementation coverage (informative)
+
+The following manifest keys are validated, and weakening of them is rejected, but release 0.1.0
+does not yet act on them. They are tracked in the backlog:
+
+- `work.sources`: discovery always uses issues, pull requests and default-branch checks.
+  Dependency alerts, security findings and release work are not yet discovered.
+- `work.allocation.requireClaim` and `work.allocation.strategy`.
+- `work.contributors.requireFork`.
+- `governance.merge.strategy`: enforce it with the ruleset's `allowed_merge_methods`.
+- `security.blockSeverity`: no scanner results are parsed yet. Each scanner's own exit status
+  decides its check result.

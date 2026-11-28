@@ -77,13 +77,12 @@ func policyEvaluate(env *Env, args []string) int {
 	if c := parse(fs, args); c >= 0 {
 		return c
 	}
-	w, err := workspace.Load(*dir)
-	if err != nil {
-		return reportErr(env, *asJSON, err)
-	}
-	in := gate.Input{Policy: w.Policy, RequiredChecks: w.RequiredIDs()}
-
+	w, loadErr := workspace.Load(*dir)
 	if *factsFile != "" {
+		if loadErr != nil {
+			return reportErr(env, *asJSON, loadErr)
+		}
+		in := gate.Input{Policy: w.Policy, RequiredChecks: w.RequiredIDs()}
 		data, err := os.ReadFile(*factsFile)
 		if err != nil {
 			return reportErr(env, *asJSON, err)
@@ -131,6 +130,28 @@ func policyEvaluate(env *Env, args []string) int {
 		fmt.Fprintln(env.Stderr, "usage: af policy evaluate (--pr N | --all-open | --facts file)")
 		return ExitUsage
 	}
+
+	// An invalid trusted configuration must not leave earlier results in
+	// place: publish "error" on every target head, and exit as a runtime
+	// failure so the workflow fails visibly (spec 02 §2.6).
+	if loadErr != nil {
+		if *publish {
+			for _, n := range numbers {
+				pull, err := c.GetPull(ctx, owner, name, n)
+				if err != nil {
+					fmt.Fprintln(env.Stderr, "af:", err)
+					continue
+				}
+				if err := c.SetStatus(ctx, owner, name, pull.Head.SHA, "error", StatusContext,
+					"trusted configuration on the default branch is invalid", *targetURL); err != nil {
+					fmt.Fprintln(env.Stderr, "af: publish error status:", err)
+				}
+			}
+		}
+		reportErr(env, *asJSON, loadErr)
+		return ExitRuntime
+	}
+	in := gate.Input{Policy: w.Policy, RequiredChecks: w.RequiredIDs()}
 
 	worst := ExitOK
 	var decisions []gate.Decision

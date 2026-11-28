@@ -23,7 +23,7 @@ the project controls:
 | Contracts | JSON Schemas (draft 2020-12) with valid and invalid conformance fixtures | [`schemas/`](schemas/), [`tests/fixtures/`](tests/fixtures/) |
 | Policy | Mandatory baseline plus `baseline`, `standard` and `strict` presets that can only strengthen | [`policies/`](policies/) |
 | Profiles | Composable Go, Python, TypeScript, Terraform/OpenTofu, container and documentation profiles | [`profiles/`](profiles/) |
-| Skills | 16 portable [Agent Skills](https://agentskills.io/) for the contribution lifecycle | [`skills/`](skills/) |
+| Skills | 17 portable [Agent Skills](https://agentskills.io/) for the contribution lifecycle | [`skills/`](skills/) |
 | Trusted gate | A `pull_request_target` workflow that never runs PR code and publishes `oaf/merge-eligible` | [`.github/workflows/oaf-gate.yml`](.github/workflows/oaf-gate.yml) |
 | Claims | `/claim`, `/heartbeat` and `/release` with leases, reconciliation and honest guarantees | [`.github/workflows/oaf-commands.yml`](.github/workflows/oaf-commands.yml) |
 | `af` CLI | Optional Go CLI covering validate, init, doctor, work, policy, skills, PR evidence and review | [`packages/cli/af`](packages/cli/af), [docs](docs/cli.md) |
