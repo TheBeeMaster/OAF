@@ -1,7 +1,10 @@
 # Developer entry points. Every target is also runnable as the plain command
 # shown, so make is optional (it is not installed by default on Windows).
 GO ?= go
-AF := $(CURDIR)/bin/af
+ifeq ($(OS),Windows_NT)
+EXE := .exe
+endif
+AF := $(CURDIR)/bin/af$(EXE)
 
 GOVULNCHECK_VERSION := v1.10.0
 OSV_SCANNER_VERSION := v2.7.1

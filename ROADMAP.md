@@ -21,7 +21,8 @@ file records milestones and their exit criteria. Status as of 2026-11-28.
 - [x] Baseline policy and presets with monotonic resolution
 - [x] Trusted risk classification
 - [x] Fail-closed merge-eligibility engine with bypass tests
-- [x] Trusted gate workflow (`oaf/merge-eligible`)
+- [x] Trusted gate workflow (`oaf/merge-eligible`): implemented and linted; **not yet executed on
+  GitHub** (it runs only once it is on `main`)
 - [ ] Provision the ruleset and Actions event policy on this repository (maintainer action;
   [docs/enforcement.md](docs/enforcement.md))
 - [ ] Demonstrate the spec §10.3 negative tests on this repository → L3
@@ -39,7 +40,8 @@ file records milestones and their exit criteria. Status as of 2026-11-28.
 ## Phase 4: distributed collaboration 🚧
 
 - [x] Work discovery and ranking (`af work list|next`, `af review next`)
-- [x] Claim protocol with leases, generations, reconciliation (`oaf-commands.yml`)
+- [x] Claim protocol with leases, generations, reconciliation (`oaf-commands.yml`): decision logic
+  unit-tested; the workflow has **not yet run on GitHub**
 - [ ] Live claim race, expiry and retry tests on a sandbox repository → L4
 - [ ] Per-actor rate limits for commands
 

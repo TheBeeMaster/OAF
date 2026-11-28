@@ -14,6 +14,10 @@ import (
 	"github.com/TheBeeMaster/OAF/packages/engine/workspace"
 )
 
+// reconcilerActor labels actions taken by the scheduled reconciler. It is
+// never rendered as an @mention.
+const reconcilerActor = "oaf:reconciler" // not a valid GitHub login
+
 // trustedAutomation returns the identities whose lease markers are honoured.
 func trustedAutomation() []string {
 	if v := os.Getenv("OAF_AUTOMATION_LOGIN"); v != "" {
@@ -208,7 +212,11 @@ func apply(env *Env, c *gh.Client, owner, name string, n int, actor, cmdName str
 			}
 		}
 	}
-	body := fmt.Sprintf("**OAF `/%s` by @%s: %s.** %s", cmdName, actor, d.Disposition, d.Reason)
+	who := "@" + actor
+	if actor == reconcilerActor {
+		who = "the lease reconciler"
+	}
+	body := fmt.Sprintf("**OAF `/%s` by %s: %s.** %s", cmdName, who, d.Disposition, d.Reason)
 	if d.Lease != nil && d.Disposition == "accepted" {
 		if d.Lease.State == "active" {
 			body += fmt.Sprintf("\n\nLease `%s` (generation %d) expires **%s**. Renew with `/heartbeat` and release with `/release`.",
@@ -278,11 +286,11 @@ func claimsReconcile(env *Env, args []string) int {
 	}
 	linked := map[int]bool{}
 	for _, p := range prs {
-		facts, err := c.CollectFacts(ctx, owner, name, p.Number)
+		issues, err := c.LinkedIssues(ctx, owner, name, p.Number)
 		if err != nil {
 			return reportErr(env, false, err)
 		}
-		for _, i := range facts.LinkedIssues {
+		for _, i := range issues {
 			linked[i] = true
 		}
 	}
@@ -297,7 +305,7 @@ func claimsReconcile(env *Env, args []string) int {
 		if d.Disposition != "accepted" {
 			continue
 		}
-		if code := apply(env, c, owner, name, is.Number, "oaf-reconciler", "reconcile", d, *dry); code != ExitOK {
+		if code := apply(env, c, owner, name, is.Number, reconcilerActor, "reconcile", d, *dry); code != ExitOK {
 			return code
 		}
 	}

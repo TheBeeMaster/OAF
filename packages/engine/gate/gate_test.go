@@ -380,3 +380,12 @@ func TestExceptions(t *testing.T) {
 		expectBlocked(t, eval(t, f), "check-missing")
 	})
 }
+
+func TestIncompleteFactsBlock(t *testing.T) {
+	f := baseFacts()
+	f.FactsIncomplete = true
+	expectBlocked(t, eval(t, f), "facts-incomplete")
+	f = baseFacts()
+	f.CommitsTruncated = true
+	expectBlocked(t, eval(t, f), "commits-incomplete")
+}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://oaf.dev/schemas/v1alpha1/policy.schema.json",
+  "$id": "https://github.com/TheBeeMaster/OAF/schemas/v1alpha1/policy.schema.json",
   "title": "OAF governance policy (baseline and presets)",
   "type": "object",
   "additionalProperties": false,

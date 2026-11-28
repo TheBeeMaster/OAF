@@ -127,7 +127,7 @@ func (c *Client) CollectFacts(ctx context.Context, owner, repo string, n int) (*
 		SubmittedAt       time.Time `json:"submitted_at"`
 		AuthorAssociation string    `json:"author_association"`
 	}
-	reviews, _, err := paginate[review](ctx, c, fmt.Sprintf("/repos/%s/%s/pulls/%d/reviews?per_page=100", owner, repo, n), 10)
+	reviews, rtrunc, err := paginate[review](ctx, c, fmt.Sprintf("/repos/%s/%s/pulls/%d/reviews?per_page=100", owner, repo, n), 10)
 	if err != nil {
 		return nil, err
 	}
@@ -136,36 +136,24 @@ func (c *Client) CollectFacts(ctx context.Context, owner, repo string, n int) (*
 			State: r.State, CommitID: r.CommitID, SubmittedAt: r.SubmittedAt})
 	}
 
-	checks, err := c.ChecksForSHA(ctx, owner, repo, pr.Head.SHA)
+	checks, ctrunc2, err := c.ChecksForSHA(ctx, owner, repo, pr.Head.SHA)
 	if err != nil {
 		return nil, err
 	}
 	f.Checks = checks
+	// An incomplete review or check listing could hide a blocking result.
+	f.FactsIncomplete = rtrunc || ctrunc2
 
-	var q struct {
-		Repository struct {
-			PullRequest struct {
-				ClosingIssuesReferences struct {
-					Nodes []struct {
-						Number int `json:"number"`
-					} `json:"nodes"`
-				} `json:"closingIssuesReferences"`
-			} `json:"pullRequest"`
-		} `json:"repository"`
-	}
-	err = c.GraphQL(ctx, `query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){closingIssuesReferences(first:20){nodes{number}}}}}`,
-		map[string]any{"o": owner, "r": repo, "n": n}, &q)
+	f.LinkedIssues, err = c.LinkedIssues(ctx, owner, repo, n)
 	if err != nil {
 		return nil, err
-	}
-	for _, i := range q.Repository.PullRequest.ClosingIssuesReferences.Nodes {
-		f.LinkedIssues = append(f.LinkedIssues, i.Number)
 	}
 	return f, nil
 }
 
-// ChecksForSHA returns check runs (latest per name) and commit statuses for a commit.
-func (c *Client) ChecksForSHA(ctx context.Context, owner, repo, sha string) ([]gate.CheckResult, error) {
+// ChecksForSHA returns check runs (latest per name) and commit statuses for a
+// commit, and whether either listing was truncated.
+func (c *Client) ChecksForSHA(ctx context.Context, owner, repo, sha string) ([]gate.CheckResult, bool, error) {
 	var out []gate.CheckResult
 	type run struct {
 		Name       string `json:"name"`
@@ -176,14 +164,19 @@ func (c *Client) ChecksForSHA(ctx context.Context, owner, repo, sha string) ([]g
 			Slug string `json:"slug"`
 		} `json:"app"`
 	}
+	truncated := false
 	next := fmt.Sprintf("/repos/%s/%s/commits/%s/check-runs?per_page=100&filter=latest", owner, repo, sha)
-	for page := 0; next != "" && page < 10; page++ {
+	for page := 0; next != ""; page++ {
+		if page >= 10 {
+			truncated = true
+			break
+		}
 		var resp struct {
 			CheckRuns []run `json:"check_runs"`
 		}
 		h, err := c.do(ctx, http.MethodGet, next, nil, &resp)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		for _, r := range resp.CheckRuns {
 			cr := gate.CheckResult{Name: r.Name, Kind: "check-run", Status: r.Status, Conclusion: r.Conclusion, HeadSHA: r.HeadSHA}
@@ -198,14 +191,18 @@ func (c *Client) ChecksForSHA(ctx context.Context, owner, repo, sha string) ([]g
 		}
 	}
 	var combined struct {
-		Statuses []struct {
+		TotalCount int `json:"total_count"`
+		Statuses   []struct {
 			Context string `json:"context"`
 			State   string `json:"state"`
 			Creator *user  `json:"creator"`
 		} `json:"statuses"`
 	}
 	if _, err := c.do(ctx, http.MethodGet, fmt.Sprintf("/repos/%s/%s/commits/%s/status?per_page=100", owner, repo, sha), nil, &combined); err != nil {
-		return nil, err
+		return nil, false, err
+	}
+	if combined.TotalCount > len(combined.Statuses) {
+		truncated = true
 	}
 	for _, s := range combined.Statuses {
 		cr := gate.CheckResult{Name: s.Context, Kind: "status", HeadSHA: sha}
@@ -220,6 +217,31 @@ func (c *Client) ChecksForSHA(ctx context.Context, owner, repo, sha string) ([]g
 			cr.App = s.Creator.Login
 		}
 		out = append(out, cr)
+	}
+	return out, truncated, nil
+}
+
+// LinkedIssues returns the issues a pull request will close.
+func (c *Client) LinkedIssues(ctx context.Context, owner, repo string, n int) ([]int, error) {
+	var q struct {
+		Repository struct {
+			PullRequest struct {
+				ClosingIssuesReferences struct {
+					Nodes []struct {
+						Number int `json:"number"`
+					} `json:"nodes"`
+				} `json:"closingIssuesReferences"`
+			} `json:"pullRequest"`
+		} `json:"repository"`
+	}
+	err := c.GraphQL(ctx, `query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){closingIssuesReferences(first:20){nodes{number}}}}}`,
+		map[string]any{"o": owner, "r": repo, "n": n}, &q)
+	if err != nil {
+		return nil, err
+	}
+	var out []int
+	for _, i := range q.Repository.PullRequest.ClosingIssuesReferences.Nodes {
+		out = append(out, i.Number)
 	}
 	return out, nil
 }

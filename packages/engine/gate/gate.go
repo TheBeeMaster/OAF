@@ -57,6 +57,7 @@ type Facts struct {
 	CommitAuthors       []string            `json:"commitAuthors"`
 	CommitsTruncated    bool                `json:"commitsTruncated"`
 	UnattributedCommits int                 `json:"unattributedCommits"`
+	FactsIncomplete     bool                `json:"factsIncomplete"`
 	LinkedIssues        []int               `json:"linkedIssues"`
 	Checks              []CheckResult       `json:"checks"`
 	Reviews             []Review            `json:"reviews"`
@@ -169,6 +170,9 @@ func Evaluate(in Input, f Facts) Decision {
 	// Independence can only be checked against a complete commit list.
 	if f.CommitsTruncated {
 		block("commits-incomplete", "commit list is incomplete; reviewer independence cannot be verified")
+	}
+	if f.FactsIncomplete {
+		block("facts-incomplete", "review or check listings are incomplete; a blocking result could be hidden")
 	}
 	if f.UnattributedCommits > 0 {
 		info("unattributed-commits", "%d commit(s) are not linked to a GitHub account; co-authorship checks cannot cover them", f.UnattributedCommits)

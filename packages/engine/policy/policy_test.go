@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/TheBeeMaster/OAF/packages/engine/profile"
 	"github.com/TheBeeMaster/OAF/packages/engine/types"
 )
 
@@ -183,17 +184,57 @@ func TestClassifyClaimedRiskOnlyRaises(t *testing.T) {
 	}
 }
 
-func TestProjectRulesCannotLowerBaselineRules(t *testing.T) {
+func TestProjectRulesCannotLowerRisk(t *testing.T) {
+	// A project rule below the default risk is equivalent to lowering defaultRisk.
 	p := project()
 	p.Policy.RiskRules = []types.RiskRule{{Paths: []string{"**"}, Risk: types.RiskLow, Reason: "everything is fine"}}
+	if _, err := Resolve(mustBuiltin(t), p, nil); err == nil || !strings.Contains(err.Error(), "below the resolved default risk") {
+		t.Fatalf("expected rejection, got %v", err)
+	}
+	// Rules at or above the default are allowed and can only raise risk.
+	p.Policy.RiskRules = []types.RiskRule{{Paths: []string{"**"}, Risk: types.RiskMedium, Reason: "explicit default"}}
 	e, err := Resolve(mustBuiltin(t), p, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := Classify(e, []FileChange{{Path: "src/auth/x.go"}}, false, 0); got.Risk != types.RiskHigh {
-		t.Fatalf("project rule lowered a baseline rule: %s", got.Risk)
+	for path, want := range map[string]types.Risk{
+		"src/main.c":              types.RiskMedium,
+		"src/auth/x.go":           types.RiskHigh,
+		".github/workflows/x.yml": types.RiskCritical,
+		"docs/deploy.sh":          types.RiskMedium,
+		"CMakeLists.txt":          types.RiskMedium,
+	} {
+		if got := Classify(e, []FileChange{{Path: path}}, false, 0); got.Risk != want {
+			t.Errorf("%s: got %s, want %s", path, got.Risk, want)
+		}
 	}
-	if got := Classify(e, []FileChange{{Path: ".github/workflows/x.yml"}}, false, 0); got.Risk != types.RiskCritical {
-		t.Fatalf("project rule lowered a protected path: %s", got.Risk)
+}
+
+func TestBaselineDocsRuleIsExtensionOnly(t *testing.T) {
+	e, _ := Resolve(mustBuiltin(t), project(), nil)
+	for _, p := range []string{"docs/deploy.sh", "docs/build.py", "requirements.txt", "CMakeLists.txt"} {
+		if got := Classify(e, []FileChange{{Path: p}}, false, 0); got.Risk < types.RiskMedium {
+			t.Errorf("%s must not be classified low (got %s)", p, got.Risk)
+		}
+	}
+}
+
+func TestStrictPresetWithProfileRulesBelowDefault(t *testing.T) {
+	reg, err := profile.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := profile.Compose(reg, []types.ProfileRef{{ID: "languages/go"}}, types.Commands{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := project()
+	p.Governance.Preset = "strict"
+	e, err := Resolve(mustBuiltin(t), p, res)
+	if err != nil {
+		t.Fatalf("strict + go profile must resolve: %v", err)
+	}
+	if got := Classify(e, []FileChange{{Path: "go.mod"}}, false, 0); got.Risk != types.RiskHigh {
+		t.Fatalf("profile medium rule must not lower go.mod below strict default: %s", got.Risk)
 	}
 }

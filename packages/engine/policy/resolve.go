@@ -212,10 +212,25 @@ func Resolve(b *Builtin, proj *types.Project, prof *profile.Resolved) (*Effectiv
 	for _, r := range preset.RiskRules {
 		e.RiskRules = append(e.RiskRules, profile.SourcedRule{RiskRule: r, From: "preset:" + presetName})
 	}
+	// Only the framework baseline may classify paths below the default risk.
+	// A profile or project rule below it would lower the classification of
+	// every path it matches, which is equivalent to lowering defaultRisk:
+	// such profile rules are not applied and such project rules are rejected.
 	if prof != nil {
-		e.RiskRules = append(e.RiskRules, prof.RiskRules...)
+		for _, r := range prof.RiskRules {
+			if r.Risk < e.DefaultRisk {
+				// Profiles are shared across presets; a rule below this project's
+				// default can only lower risk, so it is not applied.
+				continue
+			}
+			e.RiskRules = append(e.RiskRules, r)
+		}
 	}
-	for _, r := range proj.Policy.RiskRules {
+	for i, r := range proj.Policy.RiskRules {
+		if r.Risk < e.DefaultRisk {
+			weak(fmt.Sprintf("/policy/riskRules/%d", i), "risk rule %q (%s) is below the resolved default risk %s", ruleLabel(r), r.Risk, e.DefaultRisk)
+			continue
+		}
 		e.RiskRules = append(e.RiskRules, profile.SourcedRule{RiskRule: r, From: "project"})
 	}
 
@@ -324,6 +339,13 @@ func strongest(a, b Approval) Approval {
 		SecurityApproval:        a.SecurityApproval || b.SecurityApproval,
 		AllowAutomatedReviewers: a.AllowAutomatedReviewers && b.AllowAutomatedReviewers,
 	})
+}
+
+func ruleLabel(r types.RiskRule) string {
+	if r.ID != "" {
+		return r.ID
+	}
+	return r.Reason
 }
 
 func boolOr(b *bool) bool { return b != nil && *b }

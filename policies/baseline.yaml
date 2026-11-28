@@ -64,9 +64,9 @@ riskRules:
     risk: critical
     reason: Release and signing trust
   - id: docs
-    paths: ["docs/**", "**/*.md", "**/*.rst", "**/*.txt"]
+    paths: ["**/*.md", "**/*.rst", "**/*.adoc"]
     risk: low
-    reason: Documentation
+    reason: Documentation (by extension only, so scripts under docs/ are not low risk)
 
 # Approval floor per risk level. "Independent" is enforced by the engine:
 # the PR author's approvals never count, and approvals must target the

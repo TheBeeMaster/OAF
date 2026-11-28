@@ -249,7 +249,7 @@ func (c *Client) DefaultBranchFailures(ctx context.Context, owner, repo string) 
 	if _, err := c.do(ctx, http.MethodGet, fmt.Sprintf("/repos/%s/%s/branches/%s", owner, repo, url.PathEscape(r.DefaultBranch)), nil, &br); err != nil {
 		return nil, err
 	}
-	checks, err := c.ChecksForSHA(ctx, owner, repo, br.Commit.SHA)
+	checks, _, err := c.ChecksForSHA(ctx, owner, repo, br.Commit.SHA)
 	if err != nil {
 		return nil, err
 	}

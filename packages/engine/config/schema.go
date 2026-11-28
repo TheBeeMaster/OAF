@@ -33,7 +33,7 @@ const (
 	KindException Kind = "exception"
 )
 
-const schemaBase = "https://oaf.dev/schemas/v1alpha1/"
+const schemaBase = "https://github.com/TheBeeMaster/OAF/schemas/v1alpha1/"
 
 var (
 	compileOnce sync.Once

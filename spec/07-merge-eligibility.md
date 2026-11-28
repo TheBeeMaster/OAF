@@ -51,7 +51,13 @@ A required check is satisfied only if **at least one** matching result exists on
 - **failed:** a match concluded anything other than `success`, including `skipped`, `cancelled`,
   `neutral`, `timed_out`, `action_required`, `stale` and `startup_failure`.
 
-Requiring every match to succeed means a spoofed or duplicate success cannot mask a real failure.
+Requiring every match to succeed means a spoofed or duplicate success cannot mask a real failure
+*that the evaluator observes*. The reference implementation lists check runs with
+`filter=latest`, so it sees only the most recent run per name. Whether GitHub returns separate
+entries for same-named runs in different check suites has not been verified against the live
+API (tracked in the backlog). If a review, check or status listing is truncated, evaluation
+MUST block.
+
 The evaluator's own result is never an input. A policy that resolves no required checks MUST
 produce an ineligible result.
 
@@ -63,7 +69,7 @@ A pull request is **eligible** if and only if none of the following *blocking* c
 2. the head SHA is not a full commit SHA;
 3. the pull request is a draft;
 4. the evidence is invalid, stale or unlinked (§7.1);
-5. the commit list is incomplete;
+5. the commit, review, check-run or status listings are incomplete;
 6. `requireLinkedIssue` is set and no closing issue is linked;
 7. any required check is missing, pending or failed, unless a failed check is waived by a valid
    exception (§6.6);

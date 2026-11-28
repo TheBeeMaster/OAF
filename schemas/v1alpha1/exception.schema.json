@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://oaf.dev/schemas/v1alpha1/exception.schema.json",
+  "$id": "https://github.com/TheBeeMaster/OAF/schemas/v1alpha1/exception.schema.json",
   "title": "OAF policy exception",
   "description": "A time-limited, authorised exception. Exceptions are only honoured when read from the trusted (base) revision.",
   "type": "object",

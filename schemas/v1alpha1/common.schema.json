@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://oaf.dev/schemas/v1alpha1/common.schema.json",
+  "$id": "https://github.com/TheBeeMaster/OAF/schemas/v1alpha1/common.schema.json",
   "title": "OAF common definitions",
   "$defs": {
     "apiVersion": { "const": "framework/v1alpha1" },

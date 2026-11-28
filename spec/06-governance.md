@@ -30,7 +30,7 @@ The mandatory baseline policy document is `policies/baseline.yaml`.
 | `requireLinkedIssue` | logical OR | `false` when the resolved value is `true` |
 | mandatory checks | union | removal is impossible by construction |
 | protected paths | union | removal is impossible by construction |
-| risk rules | concatenation, maximum per path | lowering is impossible by construction |
+| risk rules | concatenation, maximum per path | a project rule whose risk is below the resolved `defaultRisk` (a profile rule below it is not applied) |
 | `minApprovals`, `humanApprovals` | maximum | a lower value |
 | `maintainerApproval`, `securityApproval` | OR | `false` when the resolved value is `true` |
 | `allowAutomatedReviewers` | AND | `true` when the resolved value is `false` |
@@ -63,7 +63,8 @@ Risk is determined by trusted policy from the changed paths:
 1. Every changed path is classified, including the previous path of a rename or copy.
 2. A path matching `protectedPaths` is `critical`.
 3. Otherwise a path's risk is the maximum over all matching risk rules. A path matching no rule
-   receives `defaultRisk`.
+   receives `defaultRisk`. Only baseline rules may classify a path below `defaultRisk`, and they
+   match by documentation file extension only.
 4. The change risk is the maximum over all paths. A change with no reported paths receives
    `defaultRisk`.
 5. If the evaluator cannot obtain the complete list of changed paths, the change MUST be
