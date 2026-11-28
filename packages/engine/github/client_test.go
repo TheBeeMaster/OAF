@@ -91,7 +91,7 @@ func filesN(n int) []any {
 func standardPR(f *fakeGitHub, changedFiles, commits int) {
 	f.json("GET /repos/o/r/pulls/1", map[string]any{
 		"number": 1, "state": "open", "body": "Closes #9", "draft": false,
-		"user": map[string]string{"login": "author", "type": "User"},
+		"user":          map[string]string{"login": "author", "type": "User"},
 		"changed_files": changedFiles, "commits": commits,
 		"head": map[string]any{"sha": head, "ref": "feature"}, "base": map[string]any{"ref": "main"},
 	})
