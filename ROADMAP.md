@@ -1,13 +1,13 @@
 # Roadmap
 
 Actionable work is tracked in [GitHub issues](https://github.com/TheBeeMaster/OAF/issues). This
-file records milestones and their exit criteria. Status as of 2026-11-28.
+file records milestones and their exit criteria. Status as of 2026-11-28 (after PRs #2, #24, #26 and #27).
 
 ## Phase 0: discovery and architecture ✅
 
 - Founding RFC reviewed, platform research verified (ADR 0004), threat model, ADRs 0001–0009.
 
-## Phase 1: foundation ✅ (pending merge)
+## Phase 1: foundation ✅
 
 - [x] Repository documentation, normative specification 0.1.0 (`spec/`)
 - [x] `framework/v1alpha1` schemas with valid and invalid fixtures
@@ -21,8 +21,10 @@ file records milestones and their exit criteria. Status as of 2026-11-28.
 - [x] Baseline policy and presets with monotonic resolution
 - [x] Trusted risk classification
 - [x] Fail-closed merge-eligibility engine with bypass tests
-- [x] Trusted gate workflow (`oaf/merge-eligible`): implemented and linted; **not yet executed on
-  GitHub** (it runs only once it is on `main`)
+- [x] Trusted gate workflow (`oaf/merge-eligible`): verified live on PRs #24, #26 and #27. It published
+  pending, then failure, on PR heads. It detected stale evidence and re-evaluated on PR edit,
+  `/recheck` and the scheduled sweep
+- [x] Configuration-repair recovery mode (#9)
 - [ ] Provision the ruleset and Actions event policy on this repository (maintainer action;
   [docs/enforcement.md](docs/enforcement.md))
 - [ ] Demonstrate the spec §10.3 negative tests on this repository → L3
@@ -40,8 +42,9 @@ file records milestones and their exit criteria. Status as of 2026-11-28.
 ## Phase 4: distributed collaboration 🚧
 
 - [x] Work discovery and ranking (`af work list|next`, `af review next`)
-- [x] Claim protocol with leases, generations, reconciliation (`oaf-commands.yml`): decision logic
-  unit-tested; the workflow has **not yet run on GitHub**
+- [x] Claim protocol with leases, generations, reconciliation (`oaf-commands.yml`): live `/claim`
+  accepted on #7, #9 and #25. Non-command comments are skipped. Lifecycle completion runs on
+  `issues: closed` (#25)
 - [ ] Live claim race, expiry and retry tests on a sandbox repository → L4
 - [ ] Per-actor rate limits for commands
 
