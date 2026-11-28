@@ -191,3 +191,36 @@ func TestReconcile(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+func TestComplete(t *testing.T) {
+	active := &Lease{ID: "42-1", Owner: "alice", Generation: 1, Expires: now.Add(time.Hour), State: "active"}
+	closed := Issue{Number: 42, Open: false, StateReason: "completed", Labels: []string{LabelClaimed, "type:bug"}, Assignees: []string{"alice"}}
+
+	d := Complete(closed, active, now)
+	if d.Disposition != "accepted" || len(d.AddLabels) != 1 || d.AddLabels[0] != LabelDone ||
+		len(d.RemoveLabels) != 1 || d.RemoveLabels[0] != LabelClaimed || d.Lease == nil || d.Lease.State != "released" {
+		t.Fatalf("completed close: %+v", d)
+	}
+	if len(d.Unassign) != 0 {
+		t.Fatal("completion keeps the assignee as the record of who did the work")
+	}
+
+	np := closed
+	np.StateReason = "not_planned"
+	np.Labels = []string{LabelReady}
+	d = Complete(np, nil, now)
+	if d.Disposition != "accepted" || len(d.AddLabels) != 0 || d.RemoveLabels[0] != LabelReady || d.Lease != nil {
+		t.Fatalf("not planned close: %+v", d)
+	}
+
+	done := closed
+	done.Labels = []string{LabelDone}
+	if d := Complete(done, nil, now); d.Disposition != "ignored" {
+		t.Fatalf("already completed must be idempotent: %+v", d)
+	}
+	open := closed
+	open.Open = true
+	if d := Complete(open, active, now); d.Disposition != "ignored" {
+		t.Fatalf("open issues are not completed: %+v", d)
+	}
+}

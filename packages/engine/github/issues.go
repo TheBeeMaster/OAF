@@ -13,14 +13,15 @@ import (
 
 // Issue is the REST view of an issue.
 type Issue struct {
-	Number    int       `json:"number"`
-	Title     string    `json:"title"`
-	State     string    `json:"state"`
-	HTMLURL   string    `json:"html_url"`
-	User      user      `json:"user"`
-	Assignees []user    `json:"assignees"`
-	CreatedAt time.Time `json:"created_at"`
-	Labels    []struct {
+	Number      int       `json:"number"`
+	Title       string    `json:"title"`
+	State       string    `json:"state"`
+	StateReason string    `json:"state_reason"`
+	HTMLURL     string    `json:"html_url"`
+	User        user      `json:"user"`
+	Assignees   []user    `json:"assignees"`
+	CreatedAt   time.Time `json:"created_at"`
+	Labels      []struct {
 		Name string `json:"name"`
 	} `json:"labels"`
 	PullRequest       *struct{} `json:"pull_request"`
@@ -52,9 +53,10 @@ func (c *Client) GetIssue(ctx context.Context, owner, repo string, n int) (*Issu
 	return &is, err
 }
 
-// ListIssuesByLabel lists open issues (not PRs) with a label.
-func (c *Client) ListIssuesByLabel(ctx context.Context, owner, repo, lbl string) ([]Issue, error) {
-	all, _, err := paginate[Issue](ctx, c, fmt.Sprintf("/repos/%s/%s/issues?state=open&per_page=100&labels=%s", owner, repo, url.QueryEscape(lbl)), 10)
+// ListIssuesByLabel lists issues (not PRs) with a label in the given state
+// ("open", "closed" or "all").
+func (c *Client) ListIssuesByLabel(ctx context.Context, owner, repo, state, lbl string) ([]Issue, error) {
+	all, _, err := paginate[Issue](ctx, c, fmt.Sprintf("/repos/%s/%s/issues?state=%s&per_page=100&labels=%s", owner, repo, url.QueryEscape(state), url.QueryEscape(lbl)), 10)
 	if err != nil {
 		return nil, err
 	}

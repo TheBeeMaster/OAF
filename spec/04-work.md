@@ -68,6 +68,12 @@ proposed ─triage─► ready ─/claim─► claimed ─PR opened─► review
 
 `in-progress` MAY be used by projects but is not required by the reference implementation.
 
+When an issue is closed, trusted automation MUST clear its active status labels (`proposed`,
+`ready`, `claimed`, `in-progress`, `blocked`, `review`) and release any active lease. An issue
+closed as completed is then labelled `status:completed`; any other close reason leaves it without
+a status label. The assignee is kept as the record of who did the work. The reference
+implementation applies this on the `issues: closed` event and in the hourly reconciliation.
+
 ## 4.6 Claims and leases (normative)
 
 A lease records the issue, owner (authenticated GitHub login), lease ID (`<issue>-<generation>`),

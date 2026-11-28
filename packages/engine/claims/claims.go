@@ -36,7 +36,11 @@ const (
 	LabelClaimed = "status:claimed"
 	LabelBlocked = "status:blocked"
 	LabelReview  = "status:review"
+	LabelDone    = "status:completed"
 )
+
+// activeStatusLabels are cleared when work finishes.
+var activeStatusLabels = []string{"status:proposed", LabelReady, LabelClaimed, "status:in-progress", LabelBlocked, LabelReview}
 
 var cmdRE = regexp.MustCompile(`^/(claim|release|heartbeat|blocked|recheck|help)(?:[ \t]+([^\r\n]*))?$`)
 
@@ -133,11 +137,14 @@ type Config struct {
 
 // Issue is the current state of the target issue.
 type Issue struct {
-	Number    int
-	Open      bool
-	IsPull    bool
-	Labels    []string
-	Assignees []string
+	Number int
+	Open   bool
+	// StateReason is GitHub's close reason: "completed", "not_planned",
+	// "duplicate" or empty.
+	StateReason string
+	IsPull      bool
+	Labels      []string
+	Assignees   []string
 }
 
 // Request is an authenticated command invocation.
@@ -301,4 +308,41 @@ func containsFold(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// Complete decides the lifecycle transition for a closed issue. An issue
+// closed as completed is labelled status:completed; any other close reason
+// only clears the active status labels. An active lease is released either
+// way. Open issues and issues with no active status are ignored.
+func Complete(is Issue, cur *Lease, now time.Time) Decision {
+	if is.Open {
+		return Decision{Disposition: "ignored", Reason: "issue is open"}
+	}
+	var remove []string
+	for _, l := range activeStatusLabels {
+		if hasLabel(is.Labels, l) {
+			remove = append(remove, l)
+		}
+	}
+	leaseActive := cur != nil && cur.State == "active"
+	completed := is.StateReason == "" || is.StateReason == "completed"
+	if len(remove) == 0 && !leaseActive && (!completed || hasLabel(is.Labels, LabelDone)) {
+		return Decision{Disposition: "ignored", Reason: "nothing to update"}
+	}
+	d := Decision{Disposition: "accepted", RemoveLabels: remove}
+	if completed {
+		d.Reason = "issue closed as completed"
+		if !hasLabel(is.Labels, LabelDone) {
+			d.AddLabels = []string{LabelDone}
+		}
+	} else {
+		d.Reason = "issue closed as " + strings.ReplaceAll(is.StateReason, "_", " ")
+	}
+	if leaseActive {
+		l := *cur
+		l.State = "released"
+		l.Expires = now.UTC()
+		d.Lease = &l
+	}
+	return d
 }

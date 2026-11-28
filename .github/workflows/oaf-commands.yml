@@ -11,6 +11,8 @@ name: OAF commands
 on:
   issue_comment:
     types: [created]
+  issues:
+    types: [closed]
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:

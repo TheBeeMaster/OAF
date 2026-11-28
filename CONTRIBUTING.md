@@ -18,6 +18,11 @@ Comment `/claim` on the issue and wait for the automation's acknowledgement. Ren
 work with `/heartbeat`, and release with `/release`. Claims coordinate work; they grant no
 permissions. If the claim automation is not yet active, ask a maintainer to assign you.
 
+> **Windows / Git Bash:** MSYS path conversion rewrites a bare `/claim` argument into a Windows
+> path (for example `gh issue comment 7 --body "/claim"` posts `C:/Program Files/Git/claim`), so
+> the command never runs. Use `af work claim 7`, or the GitHub web UI, or prefix the command with
+> `MSYS_NO_PATHCONV=1`.
+
 ## 3. Implement
 
 - Branch from `main` in a fork (external contributors) or a branch.
