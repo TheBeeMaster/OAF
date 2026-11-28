@@ -46,21 +46,23 @@ type Review struct {
 
 // Facts is everything the evaluator knows about a pull request.
 type Facts struct {
-	Repository     string              `json:"repository"`
-	Number         int                 `json:"number"`
-	Author         string              `json:"author"`
-	HeadSHA        string              `json:"headSha"`
-	BaseRef        string              `json:"baseRef"`
-	Draft          bool                `json:"draft"`
-	Files          []policy.FileChange `json:"files"`
-	FilesTruncated bool                `json:"filesTruncated"`
-	CommitAuthors  []string            `json:"commitAuthors"`
-	LinkedIssues   []int               `json:"linkedIssues"`
-	Checks         []CheckResult       `json:"checks"`
-	Reviews        []Review            `json:"reviews"`
-	Body           string              `json:"body"`
-	Exceptions     []types.Exception   `json:"exceptions,omitempty"`
-	Now            time.Time           `json:"now"`
+	Repository          string              `json:"repository"`
+	Number              int                 `json:"number"`
+	Author              string              `json:"author"`
+	HeadSHA             string              `json:"headSha"`
+	BaseRef             string              `json:"baseRef"`
+	Draft               bool                `json:"draft"`
+	Files               []policy.FileChange `json:"files"`
+	FilesTruncated      bool                `json:"filesTruncated"`
+	CommitAuthors       []string            `json:"commitAuthors"`
+	CommitsTruncated    bool                `json:"commitsTruncated"`
+	UnattributedCommits int                 `json:"unattributedCommits"`
+	LinkedIssues        []int               `json:"linkedIssues"`
+	Checks              []CheckResult       `json:"checks"`
+	Reviews             []Review            `json:"reviews"`
+	Body                string              `json:"body"`
+	Exceptions          []types.Exception   `json:"exceptions,omitempty"`
+	Now                 time.Time           `json:"now"`
 }
 
 // Severity of a finding.
@@ -164,6 +166,14 @@ func Evaluate(in Input, f Facts) Decision {
 		info("claimed-risk-ignored", "contributor claimed %s risk; trusted classification is %s", claimed, d.Risk)
 	}
 
+	// Independence can only be checked against a complete commit list.
+	if f.CommitsTruncated {
+		block("commits-incomplete", "commit list is incomplete; reviewer independence cannot be verified")
+	}
+	if f.UnattributedCommits > 0 {
+		info("unattributed-commits", "%d commit(s) are not linked to a GitHub account; co-authorship checks cannot cover them", f.UnattributedCommits)
+	}
+
 	// Traceability.
 	if in.Policy.RequireLinkedIssue && len(f.LinkedIssues) == 0 {
 		block("linked-issue-missing", "no linked issue (use a closing keyword such as \"Closes #123\")")
@@ -204,7 +214,11 @@ func finish(d Decision) Decision {
 
 // matchesCheck reports whether a published check name corresponds to a
 // logical check ID. Reusable workflows publish "caller / job" names.
+// Matrix jobs publish "job (variant)"; every variant must then pass.
 func matchesCheck(name, id string) bool {
+	if i := strings.LastIndex(name, " ("); i > 0 && strings.HasSuffix(name, ")") {
+		name = name[:i]
+	}
 	return name == id || strings.HasSuffix(name, " / "+id)
 }
 
@@ -218,7 +232,7 @@ func evaluateChecks(required []string, f Facts, exc map[string]string) []CheckSt
 		}
 		var onHead, stale []CheckResult
 		for _, c := range f.Checks {
-			if !matchesCheck(c.Name, id) || c.Name == GateCheckName || strings.HasSuffix(c.Name, " / "+GateCheckName) {
+			if !matchesCheck(c.Name, id) || matchesCheck(c.Name, GateCheckName) {
 				continue
 			}
 			if c.HeadSHA == f.HeadSHA {

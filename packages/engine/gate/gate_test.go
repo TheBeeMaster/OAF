@@ -155,6 +155,16 @@ func TestReusableWorkflowCheckNames(t *testing.T) {
 	expectBlocked(t, eval(t, f), "check-missing")
 }
 
+func TestMatrixChecksAllMustPass(t *testing.T) {
+	f := baseFacts()
+	f.Checks = passing("configuration", "secrets", "go-test (ubuntu-latest)", "go-test (windows-latest)")
+	if d := eval(t, f); !d.Eligible {
+		t.Fatalf("matrix legs should satisfy the check: %+v", d.Findings)
+	}
+	f.Checks[3].Conclusion = "failure"
+	expectBlocked(t, eval(t, f), "check-failed")
+}
+
 func TestSelfApproval(t *testing.T) {
 	f := baseFacts()
 	f.Author = "maint"
