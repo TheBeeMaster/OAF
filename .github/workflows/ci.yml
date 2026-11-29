@@ -187,7 +187,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           "$ZIZMOR" --version
-          "$ZIZMOR" --no-config --no-progress --format github .github/workflows
+          "$ZIZMOR" --no-config --no-progress --format plain .github/workflows
 
   workflow-lint:
     name: workflow-lint
