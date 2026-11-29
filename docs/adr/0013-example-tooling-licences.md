@@ -33,5 +33,9 @@ profile commands use these tools. The packages are development-only and are neve
 - The framework's shipped dependencies are held to the original allowlist.
 - An example could add a dependency under BlueOak-1.0.0 or PSF-2.0 without further review. This is
   accepted because examples are not distributed.
-- The main run relies on osv-scanner's `--x-exclude` flag, which is experimental. If it changes,
-  the main run fails closed: examples would be scanned against the strict allowlist and fail.
+- The main run relies on osv-scanner's `--x-exclude` flag, which is experimental. If the flag
+  stops excluding, the main run fails closed: examples are scanned against the strict allowlist
+  and fail.
+- A bare `--x-exclude examples` matches any directory named `examples`, not only the top-level
+  one. A nested `examples/` directory elsewhere would be scanned by neither run. Today `./examples`
+  is the only one. Adding another needs this exclusion narrowed first.

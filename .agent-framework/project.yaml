@@ -58,6 +58,10 @@ policy:
       paths: ["spec/**", "docs/adr/**", "framework.md", "GOVERNANCE.md", "SECURITY.md"]
       risk: medium
       reason: Normative specification or governance text
+  # Scripts that CI workflows run decide what required checks do, so they are
+  # protected like the workflows themselves.
+  protectedPaths:
+    - ".github/scripts/**"
   requiredChecks:
     - workflow-lint
     - dco # Developer Certificate of Origin sign-off (docs/adr/0010)
