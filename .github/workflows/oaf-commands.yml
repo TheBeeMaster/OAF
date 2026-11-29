@@ -9,7 +9,10 @@
 name: OAF commands
 
 on:
-  issue_comment:
+  # By design (ADR 0005): slash commands arrive as comments. The handler builds
+  # af from the default branch, passes comment text only as data through env,
+  # and never checks out PR code (spec 08 §8.1).
+  issue_comment: # zizmor: ignore[dangerous-triggers]
     types: [created]
   issues:
     types: [closed]

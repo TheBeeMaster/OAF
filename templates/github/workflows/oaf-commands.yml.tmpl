@@ -3,7 +3,9 @@
 name: OAF commands
 
 on:
-  issue_comment:
+  # By design: slash commands arrive as comments. The handler passes comment
+  # text only as data and never checks out PR code (OAF spec 08 §8.1).
+  issue_comment: # zizmor: ignore[dangerous-triggers]
     types: [created]
   issues:
     types: [closed]

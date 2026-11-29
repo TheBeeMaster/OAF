@@ -18,7 +18,9 @@ concurrency:
 jobs:
   oaf:
     name: oaf
-    uses: ./.github/workflows/oaf-checks.yml
+    # Kept as ./ until actionlint, which also lints this file, supports the
+    # $/ self-repository syntax.
+    uses: ./.github/workflows/oaf-checks.yml # zizmor: ignore[self-repository]
     with:
       framework-ref: ${{ github.event.pull_request.head.sha || github.sha }}
       framework-repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
@@ -187,7 +189,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           "$ZIZMOR" --version
-          "$ZIZMOR" --no-config --no-progress --format plain .github/workflows
+          "$ZIZMOR" --no-config --no-progress --format github .github/workflows
 
   workflow-lint:
     name: workflow-lint

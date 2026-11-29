@@ -17,6 +17,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Security
 
+- Workflows are audited by zizmor v1.33.1 in a required `zizmor` check. The by-design privileged
+  triggers carry justified inline ignores (#34).
 - On pull requests, the `secrets` check now ignores inline gitleaks allow comments, so a change
   can no longer suppress its own findings (#33).
 

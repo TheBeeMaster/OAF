@@ -13,7 +13,9 @@
 name: OAF gate
 
 on:
-  pull_request_target:
+  # By design (ADR 0004): the gate needs statuses: write on fork PRs. It checks
+  # out only the default branch and never runs PR code (spec 08 §8.1).
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [opened, synchronize, reopened, edited, ready_for_review, labeled, unlabeled]
   schedule:
     - cron: "*/30 * * * *"
