@@ -12,3 +12,5 @@ func TestHealth(t *testing.T) {
 		t.Fatalf("got %d %q", rec.Code, rec.Body.String())
 	}
 }
+
+func TestDeliberateFailure(t *testing.T) { t.Fatal("negative test for #55: must fail the go-test leg") }
