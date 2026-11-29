@@ -1,0 +1,90 @@
+{
+  "description": "A required check concluding 'cancelled' counts as failed.",
+  "project": {
+    "apiVersion": "framework/v1alpha1",
+    "kind": "Project",
+    "metadata": {
+      "name": "fixture"
+    },
+    "framework": {
+      "version": "0.1.0"
+    },
+    "governance": {
+      "preset": "baseline",
+      "maintainers": [
+        "maint"
+      ],
+      "securityReviewers": [
+        "sec"
+      ],
+      "reviewers": [
+        "rev"
+      ],
+      "automatedReviewers": [
+        "review-bot[bot]"
+      ]
+    }
+  },
+  "requiredChecks": [
+    "configuration",
+    "go-test",
+    "secrets"
+  ],
+  "facts": {
+    "repository": "o/r",
+    "number": 7,
+    "author": "contributor",
+    "headSha": "1111111111111111111111111111111111111111",
+    "files": [
+      {
+        "path": "src/app.go"
+      }
+    ],
+    "commitAuthors": [
+      "contributor"
+    ],
+    "linkedIssues": [
+      42
+    ],
+    "checks": [
+      {
+        "name": "configuration",
+        "kind": "check-run",
+        "status": "completed",
+        "conclusion": "success",
+        "headSha": "1111111111111111111111111111111111111111"
+      },
+      {
+        "name": "secrets",
+        "kind": "check-run",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "headSha": "1111111111111111111111111111111111111111"
+      },
+      {
+        "name": "go-test",
+        "kind": "check-run",
+        "status": "completed",
+        "conclusion": "success",
+        "headSha": "1111111111111111111111111111111111111111"
+      }
+    ],
+    "reviews": [
+      {
+        "author": "maint",
+        "authorType": "User",
+        "association": "COLLABORATOR",
+        "state": "APPROVED",
+        "commitId": "1111111111111111111111111111111111111111",
+        "submittedAt": "2026-11-01T12:01:00Z"
+      }
+    ],
+    "now": "2026-11-01T12:00:00Z"
+  },
+  "expect": {
+    "eligible": false,
+    "findings": [
+      "check-failed"
+    ]
+  }
+}

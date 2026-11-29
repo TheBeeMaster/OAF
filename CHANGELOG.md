@@ -28,6 +28,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Portable gate decision fixtures in `tests/fixtures/decisions/` (49 cases covering the bypass
+  scenarios), loaded by the Go tests and specified in spec §10.1 (#13).
 - `af doctor` reports whether private vulnerability reporting is enabled. It is a disclosure
   control, so it warns but does not change the enforcement level (#4).
 - `af doctor` verifies that the Actions event policy lets the gate run on `pull_request_target`,
