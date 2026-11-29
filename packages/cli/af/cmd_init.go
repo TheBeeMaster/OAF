@@ -60,7 +60,7 @@ func cmdInit(env *Env, args []string) int {
 	profilesFlag := fs.String("profiles", "", "comma-separated profile IDs (default: auto-detect)")
 	maintainers := fs.String("maintainers", "", "comma-separated maintainer logins (default: repository owner)")
 	commandsFlag := fs.String("commands", "", "explicit commands, e.g. \"test=make test,lint=make lint\"")
-	ref := fs.String("framework-ref", "", "framework commit SHA to pin workflows to (workflows are skipped without it)")
+	ref := fs.String("framework-ref", "", "framework commit SHA, or a branch or tag resolved to its current SHA, to pin workflows to (workflows are skipped without it)")
 	frameworkRepo := fs.String("framework-repo", "TheBeeMaster/OAF", "framework repository")
 	branch := fs.String("default-branch", "", "default branch (default: detected, else main)")
 	labels := fs.Bool("labels", false, "create or update the managed labels on GitHub")
@@ -70,9 +70,22 @@ func cmdInit(env *Env, args []string) int {
 	if c := parse(fs, args); c >= 0 {
 		return c
 	}
+	var notes []string
 	if *ref != "" && !shaRE.MatchString(*ref) {
-		fmt.Fprintln(env.Stderr, "af: --framework-ref must be a full 40-character commit SHA (tags and branches are mutable)")
-		return ExitUsage
+		// Branches and tags are mutable, so resolve them once and pin the SHA.
+		c, err := gh.NewFromEnv(true)
+		if err == nil {
+			var sha string
+			sha, err = resolveFrameworkRef(context.Background(), c, *frameworkRepo, *ref)
+			if err == nil {
+				notes = append(notes, fmt.Sprintf("pinned --framework-ref %s to %s", *ref, sha))
+				*ref = sha
+			}
+		}
+		if err != nil {
+			fmt.Fprintf(env.Stderr, "af: %v\naf: pass a full 40-character commit SHA instead\n", err)
+			return ExitUsage
+		}
 	}
 
 	d := initData{Name: *name, FrameworkRef: *ref, FrameworkRepo: *frameworkRepo, DefaultBranch: *branch, Commands: map[string]string{}}
@@ -97,7 +110,21 @@ func cmdInit(env *Env, args []string) int {
 	d.Maintainers = splitList(*maintainers)
 	if len(d.Maintainers) == 0 {
 		if r, err := resolveRepo(*dir, *repo); err == nil {
-			d.Maintainers = []string{strings.Split(r, "/")[0]}
+			owner := strings.Split(r, "/")[0]
+			// CODEOWNERS needs user logins: an organisation login is not one.
+			kind := ""
+			if c, err := gh.NewFromEnv(true); err == nil {
+				kind, _ = accountType(context.Background(), c, owner)
+			}
+			switch kind {
+			case "Organization":
+				fmt.Fprintf(env.Stderr, "af: the repository owner %s is an organisation; pass --maintainers with user logins\n", owner)
+				return ExitUsage
+			case "User":
+			default:
+				notes = append(notes, fmt.Sprintf("could not confirm that %s is a user account; check .github/CODEOWNERS", owner))
+			}
+			d.Maintainers = []string{owner}
 		}
 	}
 	if len(d.Maintainers) == 0 {
@@ -180,7 +207,7 @@ func cmdInit(env *Env, args []string) int {
 	for _, wf := range []string{"oaf.yml", "oaf-gate.yml", "oaf-commands.yml"} {
 		dst := ".github/workflows/" + wf
 		if d.FrameworkRef == "" {
-			add(initAction{Path: dst, Action: "skip", Note: "pass --framework-ref <commit SHA> to generate pinned workflows"})
+			add(initAction{Path: dst, Action: "skip", Note: "pass --framework-ref main (or a commit SHA) to generate pinned workflows"})
 			continue
 		}
 		b, err := render("github/workflows/"+wf+".tmpl", d)
@@ -219,8 +246,11 @@ func cmdInit(env *Env, args []string) int {
 	}
 
 	if *asJSON {
-		writeJSON(env.Stdout, map[string]any{"dryRun": *dry, "actions": actions, "labels": labelResults, "warnings": w.Warnings})
+		writeJSON(env.Stdout, map[string]any{"dryRun": *dry, "frameworkRef": d.FrameworkRef, "actions": actions, "labels": labelResults, "warnings": w.Warnings, "notes": notes})
 		return ExitOK
+	}
+	for _, n := range notes {
+		fmt.Fprintln(env.Stdout, "note:", n)
 	}
 	prefix := ""
 	if *dry {
@@ -239,7 +269,11 @@ func cmdInit(env *Env, args []string) int {
 	for _, warn := range w.Warnings {
 		fmt.Fprintln(env.Stdout, "warning:", warn)
 	}
-	fmt.Fprintln(env.Stdout, "\nNext: commit these files in a pull request, then run 'af doctor' and follow docs/enforcement.md to provision the ruleset.")
+	if d.FrameworkRef == "" {
+		fmt.Fprintln(env.Stdout, "\nNo workflows were generated: rerun with --framework-ref main (or a commit SHA) to add the checks, the trusted gate and the claim handler.")
+	}
+	r, _ := resolveRepo(*dir, *repo)
+	fmt.Fprintln(env.Stdout, "\n"+enforcementSteps(r))
 	return ExitOK
 }
 

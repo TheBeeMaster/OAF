@@ -5,5 +5,5 @@ import "embed"
 
 // FS contains the templates.
 //
-//go:embed AGENTS.md.tmpl labels.yaml ruleset.json agent-framework github
+//go:embed AGENTS.md.tmpl labels.yaml ruleset.json event-policy.json agent-framework github
 var FS embed.FS

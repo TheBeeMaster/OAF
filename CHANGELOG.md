@@ -12,6 +12,14 @@ All notable changes to this project are documented here. The format follows
   profiles resolve, one job per check, so Go adopters need no hand-written CI jobs. New inputs:
   `exclude-checks`, `working-directory` and `check-group` (#55, ADR 0014). When you bump your
   framework pin, add any checks you run in your own jobs to `exclude-checks`.
+- Guided onboarding (#58):
+  - `af init --framework-ref` accepts a branch or tag, resolves it to the commit it names now, and
+    pins that SHA. It fails closed if the ref cannot be resolved.
+  - `af init` ends with the enforcement commands for the repository.
+  - New `af enforcement [steps|ruleset|event-policy]` prints the checklist and the JSON to pipe
+    into `gh api`. It never applies anything.
+  - Each `af doctor` warning and failure now has a fix.
+  - `af init` refuses to make an organisation login the default CODEOWNERS maintainer.
 
 ### Fixed
 

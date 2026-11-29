@@ -42,8 +42,9 @@ permissions:
 |---|---|
 | `af version` | Tool and specification versions |
 | `af validate` | Validate configuration (schema, composition, monotonic policy, skills, exceptions) |
-| `af init [--profiles] [--maintainers] [--framework-ref SHA] [--labels] [--dry-run]` | Idempotent adoption; preserves existing files |
-| `af doctor [--offline]` | Local and platform enforcement checks; reports advisory, partial or enforced |
+| `af init [--profiles] [--maintainers] [--framework-ref SHA\|branch\|tag] [--labels] [--dry-run]` | Idempotent adoption; preserves existing files. A branch or tag is resolved to its current commit SHA, which is what gets pinned. Prints the enforcement steps for the repository |
+| `af doctor [--offline]` | Local and platform enforcement checks; reports advisory, partial or enforced, with a fix for each warning and failure |
+| `af enforcement [steps \| ruleset \| event-policy]` | Print the enforcement checklist with this repository's commands, or the ruleset and event-policy JSON to pipe into `gh api`. Never applies anything |
 | `af profiles list \| show <id> \| validate` | Inspect profiles and the composed result |
 | `af policy requirements` | Effective commands, required checks, approvals and protected paths |
 | `af policy classify --files a,b \| --pr N` | Trusted risk classification |
