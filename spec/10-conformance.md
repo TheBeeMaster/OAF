@@ -11,9 +11,31 @@ shared fixtures:
 - `tests/fixtures/evidence/` and `tests/fixtures/exception/` follow the same rule, using the
   `valid-` and `invalid-` filename prefixes.
 
-The reference implementation's behavioural tests (`packages/engine/**/_test.go`) encode the
-required decisions for policy resolution, classification, gate evaluation, claims and discovery.
-A portable, data-driven version of those decision tests is planned.
+### Decision fixtures
+
+Every file in `tests/fixtures/decisions/*.json` is one gate-evaluation case. An implementation of
+the gate (chapter 6) MUST produce the expected decision for each. A fixture is a JSON object with
+exactly these members:
+
+| Member | Meaning |
+|---|---|
+| `description` | What the case demonstrates. |
+| `project` | A project manifest that MUST validate against `project.schema.json`. Its governance is resolved against the built-in policies and presets, with no profiles. |
+| `requiredChecks` | The required check IDs. |
+| `facts` | The pull request facts: `repository`, `number`, `author`, `headSha`, optional `baseRef`, `draft`, `files` (`path`, optional `previousPath`, `status`), `commitAuthors`, `linkedIssues`, `checks` (`name`, `kind`, `status`, `conclusion`, `headSha`, optional `app`), `reviews` (`author`, `authorType`, `association`, `state`, `commitId`, `submittedAt`), `body`, optional `exceptions` (exception documents), the incompleteness flags `filesTruncated`, `commitsTruncated`, `factsIncomplete`, `unattributedCommits`, and `now` (RFC 3339). |
+| `expect.eligible` | The required merge-eligibility result. |
+| `expect.risk` | Optional. The required trusted risk class. |
+| `expect.findings` | Optional. Finding codes that MUST be reported. Other findings MAY also be reported. |
+
+Readers SHOULD reject unknown members, so that a misspelt fact cannot silently pass. The finding
+codes are those of the reference implementation (`packages/engine/gate`). The fixtures cover the
+bypass cases: missing, failed, pending and spoofed checks, self, co-author, unauthorised, stale,
+dismissed and bot approvals, change requests, missing maintainer or security approval, linked
+issues, drafts, invalid head SHAs, fabricated evidence, exceptions and incomplete facts.
+
+The reference implementation's other behavioural tests (`packages/engine/**/_test.go`) still encode
+the required decisions for policy resolution, classification, claims and discovery. Portable
+fixtures for those are not yet written.
 
 ## 10.2 Repository conformance (normative)
 
