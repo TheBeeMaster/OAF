@@ -37,6 +37,12 @@ All notable changes to this project are documented here. The format follows
 - CI runs the go-service and python-app examples' own required checks, using the commands
   `af policy requirements` resolves from their profiles, in a new required `examples` check. The
   Python tools are hash-pinned in `examples/python-app/dev-requirements.txt` (#45, part of #11).
+- CI also runs the typescript-app and docs-site examples' checks. typescript-app gains exact
+  devDependencies (typescript 6.0.3, eslint 10.16.0, typescript-eslint 8.74.0), a lockfile, an
+  eslint config and a real test. docs-site pins markdownlint-cli2 0.24.2, with katex overridden to
+  0.19.1 for GHSA-238p-pmpm-9mq7. Example tooling may also use BlueOak-1.0.0 and PSF-2.0 licences,
+  in a separate osv-scanner run. The framework's own allowlist is unchanged (ADR 0013) (#46, part
+  of #11).
 - Portable gate decision fixtures in `tests/fixtures/decisions/` (49 cases covering the bypass
   scenarios), loaded by the Go tests and specified in spec §10.1 (#13).
 - `af doctor` reports whether private vulnerability reporting is enabled. It is a disclosure
