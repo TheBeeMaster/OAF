@@ -37,6 +37,8 @@ go run ./packages/cli/af policy classify --files <paths>   # predict the risk of
 - Pin new actions to full commit SHAs and new tools to exact versions. Verify them with `gh api`,
   never from memory.
 - Keep the spec, schemas, fixtures and engine consistent in the same pull request.
+- Sign off every commit (`git commit -s`) for the accountable human, and only with their agreement
+  (CONTRIBUTING.md, DCO). The required `dco` check enforces this.
 
 <!-- oaf:begin - managed by `af init`; edit outside these markers -->
 ## Open Agent Framework

@@ -38,6 +38,29 @@ permissions. If the claim automation is not yet active, ask a maintainer to assi
 - Update `CHANGELOG.md` for user-visible changes, the specification for normative changes, and an
   ADR for significant decisions.
 
+### Sign off your commits (DCO)
+
+Contributions are accepted under the [Developer Certificate of Origin 1.1](https://developercertificate.org/)
+and licensed under [Apache-2.0](LICENSE). By signing off you certify that you wrote the change,
+or otherwise have the right to submit it under the project's licence. Add a trailer to every
+commit:
+
+```text
+Signed-off-by: Your Name <you@example.com>
+```
+
+`git commit -s` adds it from your `user.name` and `user.email` settings. The email must match the
+commit author's email. The required `dco` check fails the pull request otherwise. To fix
+existing commits, run `git rebase --signoff main` and force-push your branch.
+
+**Agents:** the sign-off is a certification by the accountable human, not by the agent. An agent
+adds `Signed-off-by:` only for the human it acts for, and only when that human has agreed to
+certify the agent's contributions. Without that agreement the agent leaves the commit unsigned and
+asks. Name the agent in a `Co-authored-by:` trailer.
+
+Merge commits are not checked. Verified commits by GitHub App bots, such as Dependabot, are
+exempt.
+
 ## 4. Open a pull request
 
 - Fill in the PR template and link the issue (`Closes #N`).

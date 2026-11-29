@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Contributions now need a Developer Certificate of Origin sign-off, enforced by a required `dco`
+  check (#29).
 - Tests for the GitHub API client using an in-memory fake (#7).
 
 - Normative specification 0.1.0 (`spec/`) and `framework/v1alpha1` JSON Schemas for project,

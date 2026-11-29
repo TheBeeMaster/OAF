@@ -15,3 +15,4 @@ rewritten.
 | [0007](0007-tool-selection.md) | Initial scanner and tool selection | Accepted |
 | [0008](0008-repository-layout.md) | Repository layout deviations from framework.md | Accepted |
 | [0009](0009-bootstrap-controls.md) | Bootstrap controls while the framework cannot yet govern itself | Accepted |
+| [0010](0010-developer-certificate-of-origin.md) | Developer Certificate of Origin for contributions | Accepted |

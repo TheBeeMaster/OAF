@@ -107,6 +107,55 @@ jobs:
             --licenses="Apache-2.0,MIT,BSD-2-Clause,BSD-3-Clause,ISC,MPL-2.0" \
             .
 
+  # Developer Certificate of Origin (docs/adr/0010). Reads commit metadata from
+  # the API only: no checkout, so no pull request code runs.
+  dco:
+    name: dco
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EVENT: ${{ github.event_name }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Every commit is signed off by its author
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT" != "pull_request" ]]; then
+            echo "Not a pull request event; sign-off is checked on pull requests."
+            exit 0
+          fi
+          gh api --paginate "repos/$REPO/pulls/$PR/commits?per_page=100" --jq '.[] | @base64' > commits.txt
+          count="$(wc -l < commits.txt)"
+          # The API lists at most 250 commits; fail closed rather than check a partial list.
+          if (( count >= 250 )); then
+            echo "::error::$count commits: the list may be truncated. Split the pull request."
+            exit 1
+          fi
+          failed=0
+          while read -r row; do
+            field() { base64 -d <<<"$row" | jq -r "$1"; }
+            sha="$(field '.sha')"
+            if (( $(field '.parents | length') > 1 )); then
+              echo "skip $sha: merge commit"
+              continue
+            fi
+            login="$(field '.author.login // ""')"
+            if [[ "$login" == *"[bot]" && "$(field '.commit.verification.verified')" == "true" ]]; then
+              echo "skip $sha: verified commit by $login"
+              continue
+            fi
+            email="$(field '.commit.author.email' | tr '[:upper:]' '[:lower:]')"
+            if field '.commit.message' | tr '[:upper:]' '[:lower:]' \
+                | grep -E '^signed-off-by: .+ <.+>[[:space:]]*$' | grep -qF "<$email>"; then
+              echo "ok   $sha"
+            else
+              echo "::error::$sha has no Signed-off-by trailer matching its author email. Use 'git commit -s' (see CONTRIBUTING.md)."
+              failed=1
+            fi
+          done < commits.txt
+          exit "$failed"
+
   workflow-lint:
     name: workflow-lint
     runs-on: ubuntu-latest

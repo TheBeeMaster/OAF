@@ -60,3 +60,4 @@ policy:
       reason: Normative specification or governance text
   requiredChecks:
     - workflow-lint
+    - dco # Developer Certificate of Origin sign-off (docs/adr/0010)
