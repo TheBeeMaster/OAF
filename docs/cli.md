@@ -33,7 +33,7 @@ permissions:
 | `work claim/release/heartbeat` | issues: write (it posts a comment) |
 | `policy evaluate --publish-status` | statuses: write, plus read on the above (trusted workflow only) |
 | `claims handle/reconcile` | issues: write, statuses: write (trusted workflow only) |
-| `doctor` | administration: read to see bypass actors |
+| `doctor` | administration: read to see bypass actors and Actions event policies |
 | `init --labels` | issues: write |
 
 ## Commands

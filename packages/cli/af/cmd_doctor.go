@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	gh "github.com/TheBeeMaster/OAF/packages/engine/github"
 	"github.com/TheBeeMaster/OAF/packages/engine/workspace"
@@ -89,6 +90,41 @@ func cmdDoctor(env *Env, args []string) int {
 		return ExitNegative
 	}
 	return ExitOK
+}
+
+// GateWorkflowPath is the trusted gate workflow that the Actions event policy
+// must allow to run on pull_request_target.
+const GateWorkflowPath = ".github/workflows/oaf-gate.yml"
+
+// PullRequestTargetCutoff is when GitHub starts blocking pull_request_target
+// in public repositories unless an Actions event policy allows it.
+var PullRequestTargetCutoff = time.Date(2026, time.December, 2, 0, 0, 0, 0, time.UTC)
+
+// checkGateEventPolicy reports whether the Actions event policy lets the gate
+// run on pull_request_target. It returns true only when that is verified,
+// or when the platform default still permits it. An unreadable policy list
+// is not verified, so doctor does not report enforcement it cannot see.
+func checkGateEventPolicy(ctx context.Context, c *gh.Client, owner, name string, now time.Time, add func(string, string, string, ...any)) bool {
+	ps, err := c.ListActionsPolicies(ctx, owner, name)
+	if err != nil {
+		add("gate", "unknown", "cannot read Actions event policies (%v); confirm a gate run appears on a test PR", err)
+		return false
+	}
+	verdict, detail := gh.EvaluateEventPolicies(ps, GateWorkflowPath, "pull_request_target")
+	switch {
+	case verdict == gh.EventAllowed:
+		add("gate", "ok", "%s", detail)
+		return true
+	case verdict == gh.EventRestricted:
+		add("gate", "fail", "%s; the gate cannot run on pull requests", detail)
+		return false
+	case now.Before(PullRequestTargetCutoff):
+		add("gate", "warn", "%s; GitHub blocks it by default from %s (docs/enforcement.md)", detail, PullRequestTargetCutoff.Format("2006-01-02"))
+		return true
+	default:
+		add("gate", "fail", "%s; it is blocked by default since %s, so the gate cannot run (docs/enforcement.md)", detail, PullRequestTargetCutoff.Format("2006-01-02"))
+		return false
+	}
 }
 
 type prRuleParams struct {
@@ -246,7 +282,10 @@ func doctorGitHub(env *Env, dir, repoFlag string, gate bool, add func(string, st
 			}
 		}
 	}
-	add("gate", "unknown", "cannot verify that pull_request_target is permitted for oaf-gate.yml by the Actions event policy; confirm a gate run appears on a test PR")
+	verified := checkGateEventPolicy(ctx, c, owner, name, time.Now(), add)
+	if !verified {
+		ok = false
+	}
 
 	switch {
 	case ok && gate:

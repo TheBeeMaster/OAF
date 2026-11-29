@@ -11,8 +11,10 @@ the project controls:
 - review other contributions.
 
 > **Status: alpha (specification 0.1.0, `framework/v1alpha1`).** This repository is the first
-> reference implementation and currently runs in **advisory mode**: the enforcement ruleset has
-> not been provisioned yet (see [ADR 0009](docs/adr/0009-bootstrap-controls.md)). Nothing here
+> reference implementation. Its ruleset and event policy are applied and `af doctor` reports
+> **enforced**, with a pull-request-only bypass for the sole maintainer
+> ([ADR 0009](docs/adr/0009-bootstrap-controls.md)). L3 is not claimed until the negative tests
+> are demonstrated. Nothing here
 > requires a commercial AI service or any external infrastructure.
 
 ## What you get
