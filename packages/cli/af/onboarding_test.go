@@ -227,3 +227,130 @@ func TestDoctorPrintsFixHints(t *testing.T) {
 		}
 	}
 }
+
+// unprovisioned serves the API of a public personal repository on which none
+// of docs/enforcement.md has been done. policies are the event policy bodies.
+func unprovisioned(t *testing.T, policies ...string) {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/repos/o/r":
+			fmt.Fprint(w, `{"full_name":"o/r","visibility":"public","default_branch":"main","owner":{"login":"o","type":"User"},"permissions":{"admin":true}}`)
+		case "/repos/o/r/rules/branches/main":
+			fmt.Fprint(w, `[]`)
+		case "/repos/o/r/actions/permissions/workflow":
+			fmt.Fprint(w, `{"default_workflow_permissions":"write","can_approve_pull_request_reviews":true}`)
+		case "/repos/o/r/actions/permissions/fork-pr-contributor-approval":
+			fmt.Fprint(w, `{"approval_policy":"first_time_contributors"}`)
+		case "/repos/o/r/private-vulnerability-reporting":
+			fmt.Fprint(w, `{"enabled":false}`)
+		case "/repos/o/r/actions/policies":
+			var ids []string
+			for i := range policies {
+				ids = append(ids, fmt.Sprintf(`{"id":%d}`, i+1))
+			}
+			fmt.Fprintf(w, `{"total_count":%d,"policies":[%s]}`, len(policies), strings.Join(ids, ","))
+		default:
+			var id int
+			if _, err := fmt.Sscanf(r.URL.Path, "/repos/o/r/actions/policies/%d", &id); err == nil && id >= 1 && id <= len(policies) {
+				fmt.Fprint(w, policies[id-1])
+				return
+			}
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("GITHUB_API_URL", srv.URL)
+	t.Setenv("GITHUB_TOKEN", "t")
+}
+
+func doctorFindings(t *testing.T) []finding {
+	t.Helper()
+	dir := t.TempDir()
+	if code, _, errs := run(t, dir, "init", "--maintainers", "alice", "--framework-ref", pinned); code != ExitOK {
+		t.Fatal(errs)
+	}
+	_, js, errs := run(t, dir, "doctor", "--repo", "o/r", "--json")
+	var res struct {
+		Findings []finding `json:"findings"`
+	}
+	if err := json.Unmarshal([]byte(js), &res); err != nil {
+		t.Fatalf("%v: %s %s", err, js, errs)
+	}
+	return res.Findings
+}
+
+// Each hint names the action that fixes that specific finding.
+func TestDoctorHintsOnUnprovisionedRepository(t *testing.T) {
+	unprovisioned(t)
+	want := map[string]string{
+		"personal-account":                     "nothing to do",
+		`default branch has no "pull_request"`: "af enforcement ruleset --solo",
+		"default GITHUB_TOKEN permissions":     "default_workflow_permissions=read",
+		"GitHub Actions can approve":           "can_approve_pull_request_reviews=false",
+		"fork PR workflow approval":            "approval_policy=all_external_contributors",
+		"vulnerability reporting: disabled":    "PUT repos/o/r/private-vulnerability-reporting",
+	}
+	got := doctorFindings(t)
+	for sub, hint := range want {
+		found := false
+		for _, f := range got {
+			if strings.Contains(f.Detail, sub) {
+				found = true
+				if !strings.Contains(f.Fix, hint) {
+					t.Errorf("%q: fix %q should contain %q", f.Detail, f.Fix, hint)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("no finding contains %q: %+v", sub, got)
+		}
+	}
+	for _, f := range got {
+		if f.Area == "gate" && f.Status != "ok" && !strings.Contains(f.Fix, "af enforcement event-policy |") {
+			t.Errorf("a missing event policy needs the create command: %+v", f)
+		}
+	}
+}
+
+// A policy that exists but leaves out pull_request_target must be edited:
+// creating another policy does not help.
+func TestDoctorHintForRestrictiveEventPolicy(t *testing.T) {
+	unprovisioned(t, strings.Replace(gatePolicy, `["pull_request_target"]`, `["push"]`, 1))
+	for _, f := range doctorFindings(t) {
+		if f.Area == "gate" {
+			if f.Status != "fail" || !strings.Contains(f.Fix, "edit the active policy") {
+				t.Errorf("restrictive policy: %+v", f)
+			}
+			return
+		}
+	}
+	t.Fatal("no gate finding")
+}
+
+func TestSoloRuleset(t *testing.T) {
+	code, out, _ := run(t, t.TempDir(), "enforcement", "ruleset", "--solo")
+	if code != ExitOK {
+		t.Fatal(out)
+	}
+	var rs struct {
+		BypassActors []struct {
+			ActorID    int    `json:"actor_id"`
+			ActorType  string `json:"actor_type"`
+			BypassMode string `json:"bypass_mode"`
+		} `json:"bypass_actors"`
+		Rules []map[string]any `json:"rules"`
+	}
+	if err := json.Unmarshal([]byte(out), &rs); err != nil {
+		t.Fatal(err)
+	}
+	if len(rs.BypassActors) != 1 || rs.BypassActors[0].ActorID != 5 || rs.BypassActors[0].ActorType != "RepositoryRole" || rs.BypassActors[0].BypassMode != "pull_request" {
+		t.Fatalf("solo bypass must be admins, pull requests only: %+v", rs.BypassActors)
+	}
+	if len(rs.Rules) != 4 {
+		t.Fatalf("--solo must keep every rule: %d", len(rs.Rules))
+	}
+	if code, _, _ := run(t, t.TempDir(), "enforcement", "event-policy", "--solo"); code != ExitUsage {
+		t.Error("--solo applies only to the ruleset")
+	}
+}

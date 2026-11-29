@@ -45,6 +45,7 @@ mode with the reference gate, together with the framework repository itself.
 | T18 | Accidental exposure of private findings | Security reports go through private advisories (SECURITY.md). Skills forbid public disclosure. `securityAlerts` are not auto-published | Human error |
 | T19 | Unrestricted ruleset bypass | `af doctor` fails on `always` bypass and warns on PR-only bypass | Administrators can always change settings; this is the platform trust root |
 | T20 | Gate unavailable (event policy missing, outage) | The status stays absent or pending, which blocks merging (fail closed) | Availability impact, not integrity |
+| T21 | Adopter pins a compromised framework commit | `af init --framework-ref <branch>` resolves the branch once and writes only the full SHA into the generated workflows, including the privileged gate and command handler. Later framework changes do not reach the adopter until they bump the pin in a reviewed PR. Unresolvable or unusual refs fail closed (#58) | The adopter trusts whatever the branch pointed to when `af init` ran, without reviewing that commit. Adopters who need review should pass a SHA they have audited. An older installed `af` run with `--framework-ref main` renders its own templates against newer workflows; reinstall `af` at the same commit to avoid skew |
 
 ## Assumptions
 
