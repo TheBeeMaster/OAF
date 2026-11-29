@@ -13,6 +13,11 @@ All notable changes to this project are documented here. The format follows
 - Closed issues now move to `status:completed` (or have their status labels cleared when closed
   as not planned), and active leases are released (#25).
 
+### Security
+
+- On pull requests, the `secrets` check now ignores inline gitleaks allow comments, so a change
+  can no longer suppress its own findings (#33).
+
 ### Added
 
 - `af doctor` verifies that the Actions event policy lets the gate run on `pull_request_target`,
