@@ -284,6 +284,69 @@ jobs:
       - name: Required checks
         run: bash .github/scripts/run-example-checks.sh "$RUNNER_TEMP/bin/af" examples/docs-site
 
+  examples-terraform-module:
+    name: examples (terraform-module)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build af and install tofu, tflint and trivy (release checksums verified)
+        env:
+          TOFU_VERSION: 1.13.10
+          TOFU_SHA256: f606b6117ee03177374806d56d580bde7b512aff69f86d2b9f3148dced4ca375
+          TFLINT_VERSION: v0.66.0
+          TFLINT_SHA256: 22be11cadc25cd02401e94c0ccc91aa63467debb8485c2a755d98f4c0a9d1e2e
+          TRIVY_VERSION: 0.76.2
+          TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          GOBIN="$bin" go install ./packages/cli/af
+          fetch() { curl -fsSL --proto '=https' -o "$1" "$2"; echo "$3  $1" | sha256sum -c -; }
+          fetch "$RUNNER_TEMP/tofu.tar.gz" \
+            "https://github.com/opentofu/opentofu/releases/download/v$TOFU_VERSION/tofu_${TOFU_VERSION}_linux_amd64.tar.gz" "$TOFU_SHA256"
+          tar -xzf "$RUNNER_TEMP/tofu.tar.gz" -C "$bin" tofu
+          fetch "$RUNNER_TEMP/tflint.zip" \
+            "https://github.com/terraform-linters/tflint/releases/download/$TFLINT_VERSION/tflint_linux_amd64.zip" "$TFLINT_SHA256"
+          unzip -q -o "$RUNNER_TEMP/tflint.zip" tflint -d "$bin"
+          fetch "$RUNNER_TEMP/trivy.tar.gz" \
+            "https://github.com/aquasecurity/trivy/releases/download/v$TRIVY_VERSION/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" "$TRIVY_SHA256"
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$bin" trivy
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Required checks
+        run: bash .github/scripts/run-example-checks.sh "$RUNNER_TEMP/bin/af" examples/terraform-module
+
+  examples-container-app:
+    name: examples (container-app)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build af and install trivy (release checksum verified)
+        env:
+          TRIVY_VERSION: 0.76.2
+          TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          GOBIN="$bin" go install ./packages/cli/af
+          curl -fsSL --proto '=https' -o "$RUNNER_TEMP/trivy.tar.gz" \
+            "https://github.com/aquasecurity/trivy/releases/download/v$TRIVY_VERSION/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "$TRIVY_SHA256  $RUNNER_TEMP/trivy.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$bin" trivy
+          echo "$bin" >> "$GITHUB_PATH"
+      # container-image builds with the runner's Docker and never pushes.
+      - name: Required checks
+        run: bash .github/scripts/run-example-checks.sh "$RUNNER_TEMP/bin/af" examples/container-app
+
   zizmor:
     name: zizmor
     runs-on: ubuntu-latest
