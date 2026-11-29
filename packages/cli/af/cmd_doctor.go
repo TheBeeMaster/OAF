@@ -97,14 +97,15 @@ func cmdDoctor(env *Env, args []string) int {
 const GateWorkflowPath = ".github/workflows/oaf-gate.yml"
 
 // PullRequestTargetCutoff is when GitHub starts blocking pull_request_target
-// in public repositories unless an Actions event policy allows it.
+// in public repositories unless an Actions event policy allows it. The default
+// block does not apply to private or internal repositories.
 var PullRequestTargetCutoff = time.Date(2026, time.December, 2, 0, 0, 0, 0, time.UTC)
 
 // checkGateEventPolicy reports whether the Actions event policy lets the gate
 // run on pull_request_target. It returns true only when that is verified,
 // or when the platform default still permits it. An unreadable policy list
 // is not verified, so doctor does not report enforcement it cannot see.
-func checkGateEventPolicy(ctx context.Context, c *gh.Client, owner, name string, now time.Time, add func(string, string, string, ...any)) bool {
+func checkGateEventPolicy(ctx context.Context, c *gh.Client, owner, name, visibility string, now time.Time, add func(string, string, string, ...any)) bool {
 	ps, err := c.ListActionsPolicies(ctx, owner, name)
 	if err != nil {
 		add("gate", "unknown", "cannot read Actions event policies (%v); confirm a gate run appears on a test PR", err)
@@ -118,6 +119,9 @@ func checkGateEventPolicy(ctx context.Context, c *gh.Client, owner, name string,
 	case verdict == gh.EventRestricted:
 		add("gate", "fail", "%s; the gate cannot run on pull requests", detail)
 		return false
+	case visibility != "public":
+		add("gate", "ok", "%s; not needed: the default block applies only to public repositories (this one is %s)", detail, visibility)
+		return true
 	case now.Before(PullRequestTargetCutoff):
 		add("gate", "warn", "%s; GitHub blocks it by default from %s (docs/enforcement.md)", detail, PullRequestTargetCutoff.Format("2006-01-02"))
 		return true
@@ -282,7 +286,7 @@ func doctorGitHub(env *Env, dir, repoFlag string, gate bool, add func(string, st
 			}
 		}
 	}
-	verified := checkGateEventPolicy(ctx, c, owner, name, time.Now(), add)
+	verified := checkGateEventPolicy(ctx, c, owner, name, repo.Visibility, time.Now(), add)
 	if !verified {
 		ok = false
 	}

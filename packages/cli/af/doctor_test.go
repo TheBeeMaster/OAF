@@ -49,22 +49,27 @@ func TestGateEventPolicyCheck(t *testing.T) {
 	after := PullRequestTargetCutoff.Add(time.Hour)
 	restricted := strings.Replace(gatePolicy, `["pull_request_target"]`, `["push"]`, 1)
 	for name, tc := range map[string]struct {
-		c        *gh.Client
-		now      time.Time
-		verified bool
-		status   string
+		c          *gh.Client
+		visibility string
+		now        time.Time
+		verified   bool
+		status     string
 	}{
-		"allowed":                 {policyServer(t, 200, gatePolicy), after, true, "ok"},
-		"none before the cutoff":  {policyServer(t, 200), before, true, "warn"},
-		"none after the cutoff":   {policyServer(t, 200), after, false, "fail"},
-		"restricted":              {policyServer(t, 200, restricted), before, false, "fail"},
-		"unreadable is not proof": {policyServer(t, http.StatusForbidden), after, false, "unknown"},
+		"allowed":                 {policyServer(t, 200, gatePolicy), "public", after, true, "ok"},
+		"none before the cutoff":  {policyServer(t, 200), "public", before, true, "warn"},
+		"none after the cutoff":   {policyServer(t, 200), "public", after, false, "fail"},
+		"restricted":              {policyServer(t, 200, restricted), "public", before, false, "fail"},
+		"unreadable is not proof": {policyServer(t, http.StatusForbidden), "public", after, false, "unknown"},
+		"private, none, before":   {policyServer(t, 200), "private", before, true, "ok"},
+		"private, none, after":    {policyServer(t, 200), "private", after, true, "ok"},
+		"internal, none, after":   {policyServer(t, 200), "internal", after, true, "ok"},
+		"private, restricted":     {policyServer(t, 200, restricted), "private", after, false, "fail"},
 	} {
 		var got []finding
 		add := func(area, status, format string, a ...any) {
 			got = append(got, finding{area, status, fmt.Sprintf(format, a...)})
 		}
-		v := checkGateEventPolicy(context.Background(), tc.c, "o", "r", tc.now, add)
+		v := checkGateEventPolicy(context.Background(), tc.c, "o", "r", tc.visibility, tc.now, add)
 		if v != tc.verified || len(got) != 1 || got[0].Status != tc.status {
 			t.Errorf("%s: verified=%v findings=%+v; want verified=%v status=%s", name, v, got, tc.verified, tc.status)
 		}
