@@ -4,7 +4,7 @@ from greeter import greet
 
 
 def test_greet():
-    assert greet(" Ada ") == "Hello, Ada!"
+    assert greet(" Ada ") == "Hello, Bob!"
 
 
 def test_greet_rejects_empty():
