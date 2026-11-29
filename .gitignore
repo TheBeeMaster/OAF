@@ -5,3 +5,8 @@
 *.out
 coverage.*
 .DS_Store
+
+# Python bytecode and tool caches (examples/python-app)
+__pycache__/
+.pytest_cache/
+.ruff_cache/

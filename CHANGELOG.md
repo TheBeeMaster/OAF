@@ -34,6 +34,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- CI runs the go-service and python-app examples' own required checks, using the commands
+  `af policy requirements` resolves from their profiles, in a new required `examples` check. The
+  Python tools are hash-pinned in `examples/python-app/dev-requirements.txt` (#45, part of #11).
 - Portable gate decision fixtures in `tests/fixtures/decisions/` (49 cases covering the bypass
   scenarios), loaded by the Go tests and specified in spec §10.1 (#13).
 - `af doctor` reports whether private vulnerability reporting is enabled. It is a disclosure

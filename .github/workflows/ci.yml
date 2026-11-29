@@ -183,6 +183,53 @@ jobs:
   # templates/**/*.tmpl are not valid YAML until rendered. Suppressions must be
   # inline zizmor ignore comments in the workflow files, which are protected
   # paths; no zizmor configuration file is read.
+  # Each example's own required checks, run as `af policy requirements`
+  # resolves them (issue #11). Every job is named "examples (<example>)", so
+  # the required check ID `examples` covers them all and cannot collide with
+  # this repository's own check IDs.
+  examples-go-service:
+    name: examples (go-service)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build af and install the profile's tools (module checksums verified)
+        run: |
+          set -euo pipefail
+          GOBIN="$RUNNER_TEMP/bin" go install ./packages/cli/af
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
+          GOBIN="$RUNNER_TEMP/bin" go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Required checks
+        run: bash .github/scripts/run-example-checks.sh "$RUNNER_TEMP/bin/af" examples/go-service
+
+  examples-python-app:
+    name: examples (python-app)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Build af and install the example's hash-pinned tools
+        run: |
+          set -euo pipefail
+          GOBIN="$RUNNER_TEMP/bin" go install ./packages/cli/af
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: \
+            -r examples/python-app/dev-requirements.txt
+      - name: Required checks
+        run: bash .github/scripts/run-example-checks.sh "$RUNNER_TEMP/bin/af" examples/python-app
+
   zizmor:
     name: zizmor
     runs-on: ubuntu-latest
