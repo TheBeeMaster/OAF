@@ -62,3 +62,4 @@ policy:
     - workflow-lint
     - dco # Developer Certificate of Origin sign-off (docs/adr/0010)
     - zizmor # Actions workflow security audit (docs/adr/0011)
+    - examples # each example's own required checks, one "examples (<name>)" job per example (#11)
