@@ -66,7 +66,8 @@ The ruleset requires these, with no bypass actors:
 
 **Solo maintainers:** GitHub never lets you approve your own pull requests. Either add a second
 reviewer identity, or add yourself as a bypass actor with `bypass_mode: pull_request` and record
-every bypass in the pull request (ADR 0009). `af doctor` reports pull-request-only bypass as a
+every bypass in the pull request (ADR 0009). `af enforcement ruleset --solo` prints the ruleset with
+that bypass for repository admins already added. `af doctor` reports pull-request-only bypass as a
 warning and unrestricted bypass as a failure.
 
 ## 5. Verify
