@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `af doctor` no longer fails the event-policy check for private or internal repositories, where
+  GitHub does not block `pull_request_target` by default (#36).
 - Configuration-repair PRs can be evaluated in recovery mode while the trusted configuration is
   invalid, instead of every PR being blocked (#9).
 - Closed issues now move to `status:completed` (or have their status labels cleared when closed
