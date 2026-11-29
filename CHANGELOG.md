@@ -25,6 +25,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Security
 
+- `.github/scripts/**` is now a protected path in this repository. The script behind the required
+  `examples` check was classified medium risk, so it could have been changed without maintainer
+  approval (#53).
+
 - Go code is analysed by gosec v2.30.0 in a required `go-sast` check, which is also added to the
   Go profile. Configuration can no longer read exception or local-skill directories outside the
   repository: `..` segments are rejected, and reads go through `os.Root`, so symlinks cannot

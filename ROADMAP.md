@@ -36,7 +36,7 @@ file records milestones and their exit criteria. Status as of 2026-11-28 (after 
 - [x] Composable profiles: base, Go, Python, TypeScript, Terraform/OpenTofu, container, docs
 - [x] `af init` (idempotent), `af validate`, `af doctor`, `af policy`, `af skills`, `af pr evidence`
 - [x] Six example projects with end-to-end configuration tests
-- [ ] Example CI that runs each example's own toolchain checks
+- [x] Example CI that runs each example's own toolchain checks (#11)
 - [ ] `af conformance check` (sandbox negative-test driver)
 - [ ] Portable, data-driven decision fixtures for third-party evaluators
 
