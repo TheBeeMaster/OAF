@@ -2,12 +2,14 @@
 
 This guide moves a repository from **advisory** to **enforced** mode. Every step changes
 repository governance, so a repository administrator must perform it deliberately. `af` never
-applies these settings on its own.
+applies these settings on its own. `af enforcement` (and the end of `af init`) prints these steps
+with your repository's name filled in, and `af doctor` prints a fix for each problem it finds.
 
 ## 1. Prerequisites
 
 - `af init` has run, and its files are merged to the default branch, including
-  `.github/workflows/oaf-gate.yml`. For consumers this means `af init --framework-ref <SHA>`.
+  `.github/workflows/oaf-gate.yml`. For consumers this means `af init --framework-ref main` (or a
+  commit SHA); the generated files are pinned to a full commit SHA either way.
 - `.github/CODEOWNERS` lists real maintainers.
 - `af validate` passes on the default branch.
 
@@ -19,16 +21,8 @@ From 2026-12-02, public repositories block `pull_request_target` by default. Und
 executes pull request code (see ADR 0004). With the API:
 
 ```sh
-gh api --method POST repos/OWNER/REPO/actions/policies --input policy.json
-```
-
-where `policy.json` is:
-
-```json
-{"name": "oaf-gate-pull-request-target", "enforcement": "active",
- "conditions": {"workflow_path": {"include": [".github/workflows/oaf-gate.yml"], "exclude": []}},
- "rules": [{"type": "restrict_action_events",
-            "parameters": {"allowed_events": ["pull_request_target", "schedule", "workflow_dispatch"]}}]}
+af enforcement event-policy   # review the policy
+af enforcement event-policy | gh api --method POST repos/OWNER/REPO/actions/policies --input -
 ```
 
 `af doctor` reads the policies. It fails if an active policy covering the gate leaves out
@@ -41,12 +35,22 @@ cannot read them.
 - Disable **Allow GitHub Actions to create and approve pull requests**.
 - Fork pull request workflows: **Require approval for all external contributors**.
 
-## 4. Create the default-branch ruleset
-
-Review `templates/ruleset.json` first. Then, as an administrator:
+With the API:
 
 ```sh
-gh api --method POST repos/OWNER/REPO/rulesets --input templates/ruleset.json
+gh api --method PUT repos/OWNER/REPO/actions/permissions/workflow \
+  -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
+gh api --method PUT repos/OWNER/REPO/actions/permissions/fork-pr-contributor-approval \
+  -f approval_policy=all_external_contributors
+```
+
+## 4. Create the default-branch ruleset
+
+Review the ruleset first (`af enforcement ruleset`, the same as `templates/ruleset.json`). Then, as
+an administrator:
+
+```sh
+af enforcement ruleset | gh api --method POST repos/OWNER/REPO/rulesets --input -
 ```
 
 The ruleset requires these, with no bypass actors:

@@ -20,6 +20,7 @@ type finding struct {
 	Area   string `json:"area"`
 	Status string `json:"status"` // ok, warn, fail, unknown
 	Detail string `json:"detail"`
+	Fix    string `json:"fix,omitempty"`
 }
 
 func cmdDoctor(env *Env, args []string) int {
@@ -33,7 +34,7 @@ func cmdDoctor(env *Env, args []string) int {
 	}
 	var fnd []finding
 	add := func(area, status, format string, a ...any) {
-		fnd = append(fnd, finding{area, status, fmt.Sprintf(format, a...)})
+		fnd = append(fnd, finding{Area: area, Status: status, Detail: fmt.Sprintf(format, a...)})
 	}
 
 	w, err := workspace.Load(*dir)
@@ -67,9 +68,13 @@ func cmdDoctor(env *Env, args []string) int {
 		add("github", "unknown", "GitHub checks skipped (--offline)")
 	}
 	failed := false
-	for _, f := range fnd {
+	hintRepo, _ := resolveRepo(*dir, *repo)
+	for i, f := range fnd {
 		if f.Status == "fail" {
 			failed = true
+		}
+		if f.Status == "fail" || f.Status == "warn" {
+			fnd[i].Fix = doctorFix(f, hintRepo)
 		}
 	}
 	if *asJSON {
@@ -77,6 +82,9 @@ func cmdDoctor(env *Env, args []string) int {
 	} else {
 		for _, f := range fnd {
 			fmt.Fprintf(env.Stdout, "[%-7s] %-14s %s\n", f.Status, f.Area, f.Detail)
+			if f.Fix != "" {
+				fmt.Fprintf(env.Stdout, "          %-14s fix: %s\n", "", f.Fix)
+			}
 		}
 		fmt.Fprintf(env.Stdout, "\nEnforcement level: %s\n", strings.ToUpper(level))
 		switch level {

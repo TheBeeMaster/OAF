@@ -54,6 +54,7 @@ func init() {
 		{"validate", "Validate .agent-framework configuration", cmdValidate},
 		{"init", "Adopt the framework in a repository (idempotent; --dry-run)", cmdInit},
 		{"doctor", "Check local configuration and GitHub enforcement settings", cmdDoctor},
+		{"enforcement", "Print enforcement setup steps and JSON (steps, ruleset, event-policy); never applies them", cmdEnforcement},
 		{"profiles", "List or show profiles (list, show <id>)", cmdProfiles},
 		{"policy", "Resolve policy (requirements, classify, evaluate)", cmdPolicy},
 		{"pr", "Pull request helpers (evidence, validate)", cmdPR},

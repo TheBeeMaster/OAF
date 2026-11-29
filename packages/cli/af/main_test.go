@@ -109,12 +109,6 @@ func TestInitIsIdempotentAndPreservesAgentsMD(t *testing.T) {
 	}
 }
 
-func TestInitRejectsMutableFrameworkRef(t *testing.T) {
-	if code, _, _ := run(t, t.TempDir(), "init", "--maintainers", "a", "--framework-ref", "main"); code != ExitUsage {
-		t.Fatalf("branch names must be rejected, got %d", code)
-	}
-}
-
 func TestSkillsVerifyDetectsTampering(t *testing.T) {
 	dir := t.TempDir()
 	if code, _, errs := run(t, dir, "init", "--maintainers", "alice"); code != ExitOK {

@@ -67,7 +67,7 @@ func TestGateEventPolicyCheck(t *testing.T) {
 	} {
 		var got []finding
 		add := func(area, status, format string, a ...any) {
-			got = append(got, finding{area, status, fmt.Sprintf(format, a...)})
+			got = append(got, finding{Area: area, Status: status, Detail: fmt.Sprintf(format, a...)})
 		}
 		v := checkGateEventPolicy(context.Background(), tc.c, "o", "r", tc.visibility, tc.now, add)
 		if v != tc.verified || len(got) != 1 || got[0].Status != tc.status {

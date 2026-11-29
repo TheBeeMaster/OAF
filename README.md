@@ -33,18 +33,26 @@ the project controls:
 
 ## Quick start: adopt OAF in an existing repository
 
+You need Go 1.26+ and the `gh` CLI, signed in. To install a reviewed version instead of `main`,
+replace `@main` with a commit SHA.
+
 ```sh
-go install github.com/TheBeeMaster/OAF/packages/cli/af@<framework-commit-sha>
+go install github.com/TheBeeMaster/OAF/packages/cli/af@main
 cd your-repo
-af init --framework-ref <framework-commit-sha> --dry-run   # review the plan
-af init --framework-ref <framework-commit-sha> --labels    # writes files and creates labels; never overwrites
-af validate && af policy requirements
+af init --framework-ref main --dry-run   # review the plan
+af init --framework-ref main --labels    # writes files and labels; never overwrites your files
 ```
 
-The generated `.github/workflows/oaf.yml` runs every required check. Go is set up for you; for
-checks that need other tools, write your own job and list it in `exclude-checks` (see the comment
-in that file). Commit the generated files in a pull request. Then follow [docs/enforcement.md](docs/enforcement.md)
-to provision the ruleset, and verify with `af doctor`. Your application code is not touched.
+1. `af init` pins everything it generates to the commit `main` points to now, and prints that SHA.
+   Your application code is not touched.
+2. The generated `.github/workflows/oaf.yml` runs every required check (`af policy requirements`).
+   Go is set up for you. For checks that need other tools, write your own job and list it in
+   `exclude-checks`; see the comment in that file.
+3. Commit the generated files in a pull request.
+4. `af init` ends with the enforcement commands for your repository: an event policy, Actions
+   settings and the ruleset. Run them as an administrator, or reprint them with `af enforcement`.
+   [docs/enforcement.md](docs/enforcement.md) explains each one.
+5. Run `af doctor`. It prints a fix for anything still missing, and reports `ENFORCED` when done.
 
 ## Quick start: contribute with an agent (or by hand)
 
