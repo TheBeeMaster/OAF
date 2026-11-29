@@ -20,6 +20,8 @@ All notable changes to this project are documented here. The format follows
 - The YAML parser moves from `go.yaml.in/yaml/v3` to `go.yaml.in/yaml/v4` v4.0.0. Strictness is
   unchanged (duplicate keys, single document, string keys, alias-expansion limits) and now has
   direct tests. Some parse error messages are worded differently (#20).
+- `artefacts/container` profile: `container-image` now names its command (`docker build` then
+  `trivy image --exit-code 1 --severity HIGH,CRITICAL`). Previously it had none (#47).
 
 ### Security
 
@@ -43,6 +45,9 @@ All notable changes to this project are documented here. The format follows
   0.19.1 for GHSA-238p-pmpm-9mq7. Example tooling may also use BlueOak-1.0.0 and PSF-2.0 licences,
   in a separate osv-scanner run. The framework's own allowlist is unchanged (ADR 0013) (#46, part
   of #11).
+- CI also runs the terraform-module and container-app examples' checks, with tofu 1.13.10, tflint
+  0.66.0 and trivy 0.76.2 installed from release archives checked against SHA-256 (#47, part of
+  #11). container-app is now a buildable multi-stage image with digest-pinned bases.
 - Portable gate decision fixtures in `tests/fixtures/decisions/` (49 cases covering the bypass
   scenarios), loaded by the Go tests and specified in spec §10.1 (#13).
 - `af doctor` reports whether private vulnerability reporting is enabled. It is a disclosure
