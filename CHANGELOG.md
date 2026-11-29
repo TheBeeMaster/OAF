@@ -15,6 +15,12 @@ All notable changes to this project are documented here. The format follows
 - Closed issues now move to `status:completed` (or have their status labels cleared when closed
   as not planned), and active leases are released (#25).
 
+### Changed
+
+- The YAML parser moves from `go.yaml.in/yaml/v3` to `go.yaml.in/yaml/v4` v4.0.0. Strictness is
+  unchanged (duplicate keys, single document, string keys, alias-expansion limits) and now has
+  direct tests. Some parse error messages are worded differently (#20).
+
 ### Security
 
 - Go code is analysed by gosec v2.30.0 in a required `go-sast` check, which is also added to the
