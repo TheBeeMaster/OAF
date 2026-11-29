@@ -24,6 +24,11 @@ jobs:
     with:
       framework-ref: ${{ github.event.pull_request.head.sha || github.sha }}
       framework-repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+      # This repository runs these in its own jobs below, with stricter
+      # settings (licence allowlists, pinned workflow linters).
+      exclude-checks: >-
+        dco dependencies examples go-build go-lint go-sast go-test go-vuln
+        workflow-lint zizmor
 
   go-build:
     name: go-build
@@ -197,25 +202,19 @@ jobs:
   # resolves them (issue #11). Every job is named "examples (<example>)", so
   # the required check ID `examples` covers them all and cannot collide with
   # this repository's own check IDs.
+  # Dogfoods the reusable workflow that adopters call (#55), from this commit.
+  # check-group publishes every leg as "examples (<check id>)", so the legs
+  # count towards the required `examples` check only. The repository-level
+  # osv-scanner job covers the example's dependencies.
   examples-go-service:
     name: examples (go-service)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - name: Build af and install the profile's tools (module checksums verified)
-        run: |
-          set -euo pipefail
-          GOBIN="$RUNNER_TEMP/bin" go install ./packages/cli/af
-          GOBIN="$RUNNER_TEMP/bin" go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
-          GOBIN="$RUNNER_TEMP/bin" go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Required checks
-        run: bash .github/scripts/run-example-checks.sh "$RUNNER_TEMP/bin/af" examples/go-service
+    uses: ./.github/workflows/oaf-checks.yml # zizmor: ignore[self-repository]
+    with:
+      framework-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      framework-repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+      working-directory: examples/go-service
+      exclude-checks: dependencies
+      check-group: examples
 
   examples-python-app:
     name: examples (python-app)

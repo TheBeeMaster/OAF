@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The reusable workflow `oaf-checks.yml` now runs every required check that the project's
+  profiles resolve, one job per check, so Go adopters need no hand-written CI jobs. New inputs:
+  `exclude-checks`, `working-directory` and `check-group` (#55, ADR 0014). When you bump your
+  framework pin, add any checks you run in your own jobs to `exclude-checks`.
+
 ### Fixed
 
 - `af doctor` no longer fails the event-policy check for private or internal repositories, where
