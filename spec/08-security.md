@@ -18,6 +18,9 @@
    `contents: read`.
 7. Scanners MUST NOT load their configuration or ignore lists from the change under test. The
    reference secret scan loads `.gitleaks.toml` and `.gitleaksignore` from the PR base commit.
+8. Inline suppressions in the change under test MUST NOT suppress its findings. The reference
+   secret scan runs on the PR range with `--ignore-gitleaks-allow`. A finding is accepted only
+   through the base-revision ignore list or a trusted exception (§6).
 
 ## 8.2 Protected paths (normative)
 
