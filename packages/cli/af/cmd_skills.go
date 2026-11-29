@@ -168,7 +168,7 @@ func skillsLock(env *Env, args []string) int {
 		return ExitOK
 	}
 	p := filepath.Join(*dir, filepath.FromSlash(workspace.DefaultLockfile))
-	if err := os.WriteFile(p, b, 0o644); err != nil {
+	if err := os.WriteFile(p, b, 0o644); err != nil { // #nosec G306 -- the lockfile is checked in and read by everyone; 0644 is the normal mode
 		return reportErr(env, false, err)
 	}
 	fmt.Fprintf(env.Stdout, "wrote %s (%d skills)\n", workspace.DefaultLockfile, len(w.Skills))

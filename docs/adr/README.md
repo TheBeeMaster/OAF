@@ -17,3 +17,4 @@ rewritten.
 | [0009](0009-bootstrap-controls.md) | Bootstrap controls while the framework cannot yet govern itself | Accepted |
 | [0010](0010-developer-certificate-of-origin.md) | Developer Certificate of Origin for contributions | Accepted |
 | [0011](0011-workflow-audit-with-zizmor.md) | Audit workflows with zizmor | Accepted |
+| [0012](0012-go-sast-with-gosec.md) | Go SAST with gosec | Accepted |

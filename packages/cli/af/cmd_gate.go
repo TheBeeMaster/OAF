@@ -299,7 +299,7 @@ func prEvidence(env *Env, args []string) int {
 		fmt.Fprintln(env.Stderr, err)
 		return ExitUsage
 	}
-	out, err := exec.Command("git", "-C", *dir, "rev-parse", "HEAD").Output()
+	out, err := exec.Command("git", "-C", *dir, "rev-parse", "HEAD").Output() // #nosec G204 -- fixed git binary with an argument list, no shell; dir is the operator's --dir
 	if err != nil {
 		return reportErr(env, false, fmt.Errorf("git rev-parse HEAD: %w", err))
 	}
@@ -325,7 +325,7 @@ func prEvidence(env *Env, args []string) int {
 }
 
 func readFacts(env *Env, path string, asJSON bool) (*gate.Facts, int) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- reads the facts file the operator names with --facts
 	if err != nil {
 		return nil, reportErr(env, asJSON, err)
 	}

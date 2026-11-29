@@ -92,6 +92,27 @@ jobs:
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
+  # Go SAST (docs/adr/0012). Inline #nosec annotations are honoured only when
+  # they name the rule and give a justification; packages/** is critical risk,
+  # so every annotation needs maintainer approval.
+  go-sast:
+    name: go-sast
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Every nosec annotation names a rule and a justification
+        run: |
+          set -euo pipefail
+          bad="$(grep -rn --include='*.go' '#nosec' . | grep -vE '#nosec( G[0-9]{3})+ -- .{10,}' || true)"
+          if [[ -n "$bad" ]]; then echo "::error::nosec without rule IDs and a justification:"; echo "$bad"; exit 1; fi
+      - name: gosec
+        run: go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -exclude-generated -fmt text ./...
+
   dependencies:
     name: dependencies
     runs-on: ubuntu-latest

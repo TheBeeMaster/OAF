@@ -78,16 +78,17 @@ func (w *Workspace) RequiredIDs() []string {
 // Load reads and validates the configuration rooted at root. All problems
 // across all documents are aggregated into a single *config.ValidationError.
 func Load(root string) (*Workspace, error) {
-	mpath := filepath.Join(root, filepath.FromSlash(ManifestPath))
-	if _, err := os.Stat(mpath); os.IsNotExist(err) {
-		return nil, ErrNoManifest
-	}
-	data, err := os.ReadFile(mpath)
+	r, err := openRepo(root)
 	if err != nil {
 		return nil, err
 	}
-	if len(data) > config.MaxDocumentBytes {
-		return nil, fmt.Errorf("%s exceeds %d bytes", ManifestPath, config.MaxDocumentBytes)
+	defer r.Close()
+	data, err := readRepoFile(r, ManifestPath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, ErrNoManifest
+	}
+	if err != nil {
+		return nil, err
 	}
 	var proj types.Project
 	if err := config.Decode(config.KindProject, ManifestPath, data, &proj); err != nil {
@@ -287,13 +288,35 @@ func resolveSkills(root string, proj *types.Project, resolved *profile.Resolved)
 	for _, s := range builtin {
 		available[s.ID] = SkillRef{ID: s.ID, Source: "builtin", Digest: s.Digest}
 	}
+	var repo *os.Root
+	if len(proj.Skills.Local) > 0 {
+		r, err := openRepo(root)
+		if err != nil {
+			return nil, err
+		}
+		defer r.Close()
+		repo = r
+	}
 	for _, dir := range proj.Skills.Local {
-		abs := filepath.Join(root, filepath.FromSlash(dir))
-		if _, err := os.Stat(abs); os.IsNotExist(err) {
-			probs = append(probs, config.Problem{File: ManifestPath, Location: "/skills/local", Message: fmt.Sprintf("local skills directory %q does not exist", dir)})
+		clean, err := repoRel(dir)
+		if err != nil {
+			probs = append(probs, config.Problem{File: ManifestPath, Location: "/skills/local", Message: err.Error()})
 			continue
 		}
-		local, lprobs, err := skills.LoadAll(os.DirFS(abs), ".", false)
+		if _, err := repo.Stat(filepath.FromSlash(clean)); err != nil {
+			msg := fmt.Sprintf("local skills directory %q does not exist", dir)
+			if !errors.Is(err, fs.ErrNotExist) {
+				msg = fmt.Sprintf("local skills directory %q cannot be read: %v", dir, err)
+			}
+			probs = append(probs, config.Problem{File: ManifestPath, Location: "/skills/local", Message: msg})
+			continue
+		}
+		sub, err := subFS(repo, clean)
+		if err != nil {
+			probs = append(probs, config.Problem{File: dir, Message: err.Error()})
+			continue
+		}
+		local, lprobs, err := skills.LoadAll(sub, ".", false)
 		if err != nil {
 			probs = append(probs, config.Problem{File: dir, Message: err.Error()})
 			continue
@@ -342,9 +365,17 @@ func loadExceptions(root string, proj *types.Project) ([]types.Exception, error)
 	if dir == "" {
 		dir = DefaultExcDir
 	}
-	abs := filepath.Join(root, filepath.FromSlash(dir))
-	entries, err := os.ReadDir(abs)
-	if os.IsNotExist(err) {
+	clean, err := repoRel(dir)
+	if err != nil {
+		return nil, &config.ValidationError{Problems: []config.Problem{{File: ManifestPath, Location: "/policy/exceptionsDir", Message: err.Error()}}}
+	}
+	repo, err := openRepo(root)
+	if err != nil {
+		return nil, err
+	}
+	defer repo.Close()
+	entries, err := fs.ReadDir(repo.FS(), clean)
+	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
 	if err != nil {
@@ -358,7 +389,7 @@ func loadExceptions(root string, proj *types.Project) ([]types.Exception, error)
 			continue
 		}
 		rel := path.Join(dir, e.Name())
-		data, err := os.ReadFile(filepath.Join(abs, e.Name()))
+		data, err := readRepoFile(repo, path.Join(clean, e.Name()))
 		if err != nil {
 			return nil, err
 		}

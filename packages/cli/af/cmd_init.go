@@ -129,7 +129,7 @@ func cmdInit(env *Env, args []string) int {
 		return reportErr(env, *asJSON, err)
 	}
 	mpath := filepath.Join(*dir, filepath.FromSlash(workspace.ManifestPath))
-	existing, readErr := os.ReadFile(mpath)
+	existing, readErr := os.ReadFile(mpath) // #nosec G304 -- reads the manifest under the operator's --dir
 	var proj types.Project
 	if readErr == nil {
 		add(initAction{Path: workspace.ManifestPath, Action: "skip", Note: "exists; not modified"})
@@ -200,10 +200,10 @@ func cmdInit(env *Env, args []string) int {
 				continue
 			}
 			p := filepath.Join(*dir, filepath.FromSlash(a.Path))
-			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil { // #nosec G301 -- repository directories that are checked in; 0755 is the normal mode
 				return reportErr(env, *asJSON, err)
 			}
-			if err := os.WriteFile(p, a.data, 0o644); err != nil {
+			if err := os.WriteFile(p, a.data, 0o644); err != nil { // #nosec G306 -- repository files that are checked in and read by everyone; 0644 is the normal mode
 				return reportErr(env, *asJSON, err)
 			}
 		}
@@ -260,7 +260,7 @@ func render(name string, d initData) ([]byte, error) {
 }
 
 func fileAction(root, rel string, want []byte) initAction {
-	got, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+	got, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel))) // #nosec G304 -- reads files af itself manages under the operator's --dir
 	switch {
 	case err != nil:
 		return initAction{Path: rel, Action: "create", data: want}
@@ -275,7 +275,7 @@ func normaliseEOL(b []byte) []byte { return bytes.ReplaceAll(b, []byte("\r\n"), 
 
 func agentsActionBytes(root string, section []byte) initAction {
 	p := filepath.Join(root, "AGENTS.md")
-	got, err := os.ReadFile(p)
+	got, err := os.ReadFile(p) // #nosec G304 -- reads AGENTS.md under the operator's --dir
 	if err != nil {
 		body := append([]byte("# Agent instructions\n\n"), section...)
 		return initAction{Path: "AGENTS.md", Action: "create", data: body}
@@ -313,7 +313,7 @@ func renderLock(w *workspace.Workspace) []byte {
 }
 
 func detectDefaultBranch(dir string) string {
-	out, err := exec.Command("git", "-C", dir, "symbolic-ref", "--short", "refs/remotes/origin/HEAD").Output()
+	out, err := exec.Command("git", "-C", dir, "symbolic-ref", "--short", "refs/remotes/origin/HEAD").Output() // #nosec G204 -- fixed git binary with an argument list, no shell; dir is the operator's --dir
 	if err == nil {
 		if b := strings.TrimPrefix(strings.TrimSpace(string(out)), "origin/"); b != "" {
 			return b

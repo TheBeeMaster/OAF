@@ -37,6 +37,13 @@ checks:
     run: govulncheck ./...
     tool: { name: govulncheck, licence: BSD-3-Clause, source: "https://golang.org/x/vuln" }
     permissions: { contents: read }
+  - id: go-sast
+    category: sast
+    mandatory: true
+    description: Static security analysis. Every inline "#nosec" must name its rule and give a justification after "--".
+    run: gosec -exclude-generated ./...
+    tool: { name: gosec, version: "2.30.0", licence: Apache-2.0, source: "https://github.com/securego/gosec" }
+    permissions: { contents: read }
   - id: dependencies
     category: dependencies
     mandatory: true

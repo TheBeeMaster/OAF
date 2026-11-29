@@ -162,7 +162,7 @@ func TestExamples(t *testing.T) {
 	want := map[string][]string{
 		"docs-site":        {"configuration", "docs-lint", "secrets"},
 		"python-app":       {"configuration", "dependencies", "python-lint", "python-sast", "python-test", "secrets"},
-		"go-service":       {"configuration", "dependencies", "go-build", "go-lint", "go-test", "go-vuln", "secrets"},
+		"go-service":       {"configuration", "dependencies", "go-build", "go-lint", "go-sast", "go-test", "go-vuln", "secrets"},
 		"typescript-app":   {"configuration", "dependencies", "secrets", "ts-lint", "ts-test", "ts-typecheck"},
 		"terraform-module": {"configuration", "iac-scan", "secrets", "tf-format", "tf-lint", "tf-validate"},
 		"container-app":    {"configuration", "container-config", "container-image", "secrets"},

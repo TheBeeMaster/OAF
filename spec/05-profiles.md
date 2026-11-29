@@ -55,7 +55,7 @@ policy (the rule above), never by a contributor or by a job deciding to skip its
 | ID | Detects | Required checks |
 |---|---|---|
 | `base` | always | `configuration`, `secrets` |
-| `languages/go` | `go.mod` | `go-build`, `go-test`, `go-lint`, `go-vuln`, `dependencies` |
+| `languages/go` | `go.mod` | `go-build`, `go-test`, `go-lint`, `go-sast`, `go-vuln`, `dependencies` |
 | `languages/python` | `pyproject.toml`, `requirements*.txt` | `python-lint`, `python-test`, `python-sast`, `dependencies` |
 | `languages/typescript` | `tsconfig.json` | `ts-typecheck`, `ts-lint`, `ts-test`, `dependencies` |
 | `infrastructure/terraform` | `*.tf` | `tf-format`, `tf-validate`, `tf-lint`, `iac-scan` |
