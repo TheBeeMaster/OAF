@@ -101,6 +101,28 @@ const GateWorkflowPath = ".github/workflows/oaf-gate.yml"
 // block does not apply to private or internal repositories.
 var PullRequestTargetCutoff = time.Date(2026, time.December, 2, 0, 0, 0, 0, time.UTC)
 
+// checkVulnerabilityReporting reports whether private vulnerability reporting
+// is enabled, so that SECURITY.md's private channel exists. It is a disclosure
+// control, not a merge control, so it never affects the enforcement mode.
+func checkVulnerabilityReporting(ctx context.Context, c *gh.Client, owner, name, visibility string, add func(string, string, string, ...any)) {
+	if visibility != "public" {
+		add("security", "warn", "private vulnerability reporting is only available on public repositories; make sure SECURITY.md names another private channel")
+		return
+	}
+	var pvr struct {
+		Enabled bool `json:"enabled"`
+	}
+	if err := c.GetJSON(ctx, fmt.Sprintf("/repos/%s/%s/private-vulnerability-reporting", owner, name), &pvr); err != nil {
+		add("security", "unknown", "cannot read private vulnerability reporting: %v", err)
+		return
+	}
+	if pvr.Enabled {
+		add("security", "ok", "private vulnerability reporting: enabled")
+	} else {
+		add("security", "warn", "private vulnerability reporting: disabled; reporters have no private channel (SECURITY.md)")
+	}
+}
+
 // checkGateEventPolicy reports whether the Actions event policy lets the gate
 // run on pull_request_target. It returns true only when that is verified,
 // or when the platform default still permits it. An unreadable policy list
@@ -286,6 +308,7 @@ func doctorGitHub(env *Env, dir, repoFlag string, gate bool, add func(string, st
 			}
 		}
 	}
+	checkVulnerabilityReporting(ctx, c, owner, name, repo.Visibility, add)
 	verified := checkGateEventPolicy(ctx, c, owner, name, repo.Visibility, time.Now(), add)
 	if !verified {
 		ok = false

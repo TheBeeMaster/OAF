@@ -75,3 +75,38 @@ func TestGateEventPolicyCheck(t *testing.T) {
 		}
 	}
 }
+
+func TestVulnerabilityReportingCheck(t *testing.T) {
+	serve := func(status int, body string) *gh.Client {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/repos/o/r/private-vulnerability-reporting" {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			w.WriteHeader(status)
+			fmt.Fprint(w, body)
+		}))
+		t.Cleanup(srv.Close)
+		return &gh.Client{BaseURL: srv.URL, Token: "t", HTTP: srv.Client()}
+	}
+	for name, tc := range map[string]struct {
+		c          *gh.Client
+		visibility string
+		status     string
+	}{
+		"enabled":    {serve(200, `{"enabled":true}`), "public", "ok"},
+		"disabled":   {serve(200, `{"enabled":false}`), "public", "warn"},
+		"unreadable": {serve(403, `{"message":"Must have admin rights"}`), "public", "unknown"},
+		"private":    {serve(200, `{"enabled":true}`), "private", "warn"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var got []string
+			checkVulnerabilityReporting(context.Background(), tc.c, "o", "r", tc.visibility, func(_, st, _ string, _ ...any) {
+				got = append(got, st)
+			})
+			if len(got) != 1 || got[0] != tc.status {
+				t.Fatalf("statuses = %v, want [%s]", got, tc.status)
+			}
+		})
+	}
+}
