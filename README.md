@@ -41,7 +41,9 @@ af init --framework-ref <framework-commit-sha> --labels    # writes files and cr
 af validate && af policy requirements
 ```
 
-Commit the generated files in a pull request. Then follow [docs/enforcement.md](docs/enforcement.md)
+The generated `.github/workflows/oaf.yml` runs every required check. Go is set up for you; for
+checks that need other tools, write your own job and list it in `exclude-checks` (see the comment
+in that file). Commit the generated files in a pull request. Then follow [docs/enforcement.md](docs/enforcement.md)
 to provision the ruleset, and verify with `af doctor`. Your application code is not touched.
 
 ## Quick start: contribute with an agent (or by hand)

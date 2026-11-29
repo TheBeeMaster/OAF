@@ -5,7 +5,16 @@
 # read-only token and no secrets. Results are inputs to the trusted gate
 # (oaf-gate.yml); they are not, on their own, an enforcement boundary.
 #
-# Published check names: "<caller job> / configuration", "<caller job> / secrets".
+# It runs every required check that `af policy requirements` resolves (#55):
+# one matrix leg per check, named by its check ID, plus a dedicated `secrets`
+# job. Published check names are "<caller job> / <check id>".
+#
+# Toolchains: Go is set up from the project's go.mod. The framework installs
+# its own pinned scanners (gosec, govulncheck, osv-scanner, gitleaks). Checks
+# that need other tools still run and fail loudly if the runner image lacks
+# them; run those checks in your own jobs and list them in exclude-checks.
+# An excluded check is never published by this workflow, so the gate blocks
+# until your own job for it passes.
 name: OAF checks
 
 on:
@@ -19,25 +28,61 @@ on:
         description: Framework repository (owner/name).
         type: string
         default: TheBeeMaster/OAF
+      exclude-checks:
+        description: >-
+          Space-separated check IDs that your own jobs publish instead. Each must be a
+          resolved required check. `secrets` cannot be excluded.
+        type: string
+        default: ""
+      working-directory:
+        description: Project root, relative to the repository root.
+        type: string
+        default: "."
+      check-group:
+        description: >-
+          Publish every job as a variant of this one check ID, as "<group> (<check id>)",
+          instead of under its own check ID. For subprojects and monorepos.
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
-  configuration:
-    name: configuration
+  plan:
+    name: ${{ inputs.check-group && format('{0} (plan)', inputs.check-group) || 'plan' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      checks: ${{ steps.plan.outputs.checks }}
     steps:
-      - name: Validate framework reference
+      - name: Validate inputs
         env:
           REF: ${{ inputs.framework-ref }}
+          DIR: ${{ inputs.working-directory }}
+          GROUP: ${{ inputs.check-group }}
+          EXCLUDE: ${{ inputs.exclude-checks }}
         run: |
+          set -euo pipefail
           if [[ ! "$REF" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::framework-ref must be a full commit SHA (got '$REF')"
             exit 1
           fi
+          if [[ ! "$DIR" =~ ^[A-Za-z0-9._-][A-Za-z0-9._/-]*$ || "$DIR" =~ (^|/)\.\.(/|$) ]]; then
+            echo "::error::working-directory must be a relative path inside the repository"
+            exit 1
+          fi
+          if [[ -n "$GROUP" && ! "$GROUP" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::error::check-group must be a check ID"
+            exit 1
+          fi
+          for id in $EXCLUDE; do
+            if [[ ! "$id" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+              echo "::error::exclude-checks entry '$id' is not a check ID"
+              exit 1
+            fi
+          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -55,14 +100,90 @@ jobs:
         run: |
           go build -C .oaf-framework -trimpath -o "$RUNNER_TEMP/af" ./packages/cli/af
           rm -rf .oaf-framework
-      - name: Validate configuration
+      - name: Resolve required checks
+        id: plan
+        env:
+          DIR: ${{ inputs.working-directory }}
+          EXCLUDE: ${{ inputs.exclude-checks }}
         run: |
-          "$RUNNER_TEMP/af" version
-          "$RUNNER_TEMP/af" validate
-          "$RUNNER_TEMP/af" policy requirements
+          set -euo pipefail
+          af="$RUNNER_TEMP/af"
+          "$af" version
+          "$af" validate --dir "$DIR"
+          "$af" policy requirements --dir "$DIR"
+          resolved="$("$af" policy requirements --dir "$DIR" --json | jq -c '[.requiredChecks[].id]')"
+          for id in $EXCLUDE; do
+            if [[ "$id" == "secrets" ]]; then
+              echo "::error::secrets cannot be excluded; this workflow always scans for secrets"
+              exit 1
+            fi
+            if ! jq -e --arg id "$id" 'index($id) != null' <<<"$resolved" >/dev/null; then
+              echo "::error::exclude-checks names '$id', which is not a resolved required check"
+              exit 1
+            fi
+          done
+          checks="$(jq -c --arg ex "$EXCLUDE" \
+            '($ex | split(" ") | map(select(. != ""))) as $x
+             | map(select(. != "secrets" and (. as $id | $x | index($id) | not)))' <<<"$resolved")"
+          echo "checks: $checks"
+          echo "checks=$checks" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: ${{ inputs.check-group && format('{0} ({1})', inputs.check-group, matrix.id) || matrix.id }}
+    needs: plan
+    if: needs.plan.outputs.checks != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.plan.outputs.checks) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.framework-repository }}
+          ref: ${{ inputs.framework-ref }}
+          path: .oaf-framework
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: .oaf-framework/go.mod
+          cache: false
+      - name: Build af and install the framework's pinned scanners (module checksums verified)
+        env:
+          ID: ${{ matrix.id }}
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/oaf-bin"
+          mkdir -p "$bin"
+          go build -C .oaf-framework -trimpath -o "$bin/af" ./packages/cli/af
+          cp .oaf-framework/.github/scripts/oaf-run-check.sh "$RUNNER_TEMP/oaf-run-check.sh"
+          rm -rf .oaf-framework
+          case "$ID" in
+            go-sast) GOBIN="$bin" go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0 ;;
+            go-vuln) GOBIN="$bin" go install golang.org/x/vuln/cmd/govulncheck@v1.10.0 ;;
+            dependencies) GOBIN="$bin" go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1 ;;
+          esac
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Set up Go from the project's go.mod
+        if: hashFiles(format('{0}/go.mod', inputs.working-directory)) != ''
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ${{ inputs.working-directory }}/go.mod
+          cache: false
+      - name: Run check
+        env:
+          ID: ${{ matrix.id }}
+          DIR: ${{ inputs.working-directory }}
+        run: bash "$RUNNER_TEMP/oaf-run-check.sh" "$RUNNER_TEMP/oaf-bin/af" "$DIR" "$ID"
 
   secrets:
-    name: secrets
+    name: ${{ inputs.check-group && format('{0} (secrets)', inputs.check-group) || 'secrets' }}
+    needs: plan
     runs-on: ubuntu-latest
     permissions:
       contents: read
