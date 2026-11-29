@@ -18,3 +18,4 @@ rewritten.
 | [0010](0010-developer-certificate-of-origin.md) | Developer Certificate of Origin for contributions | Accepted |
 | [0011](0011-workflow-audit-with-zizmor.md) | Audit workflows with zizmor | Accepted |
 | [0012](0012-go-sast-with-gosec.md) | Go SAST with gosec | Accepted |
+| [0013](0013-example-tooling-licences.md) | Licence allowlist for example tooling | Accepted |
