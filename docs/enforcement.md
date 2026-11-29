@@ -16,7 +16,24 @@ applies these settings on its own.
 From 2026-12-02, public repositories block `pull_request_target` by default. Under
 **Settings → Actions → General → Workflow execution protections**, add an event policy that allows
 `pull_request_target` for `.github/workflows/oaf-gate.yml` only. The reference gate never
-executes pull request code (see ADR 0004).
+executes pull request code (see ADR 0004). With the API:
+
+```sh
+gh api --method POST repos/OWNER/REPO/actions/policies --input policy.json
+```
+
+where `policy.json` is:
+
+```json
+{"name": "oaf-gate-pull-request-target", "enforcement": "active",
+ "conditions": {"workflow_path": {"include": [".github/workflows/oaf-gate.yml"], "exclude": []}},
+ "rules": [{"type": "restrict_action_events",
+            "parameters": {"allowed_events": ["pull_request_target", "schedule", "workflow_dispatch"]}}]}
+```
+
+`af doctor` reads the policies. It fails if an active policy covering the gate leaves out
+`pull_request_target`, or if none allows it after the cutoff. It does not report `ENFORCED` when it
+cannot read them.
 
 ## 3. Harden Actions settings
 
@@ -60,7 +77,5 @@ edit a workflow from a fork. Record the results. Until these tests are done, do 
 
 ## What `af doctor` cannot see
 
-- Whether the Actions event policy permits `pull_request_target`. Confirm that a gate run appears
-  on a test PR.
 - Whether reviewers listed as humans are humans.
 - Organisation-level rulesets that the token cannot read.

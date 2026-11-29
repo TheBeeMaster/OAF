@@ -3,8 +3,10 @@
 This is the framework's own repository and its first reference implementation. You are working on
 the enforcement mechanism itself, so be conservative.
 
-**Current mode: ADVISORY.** The default-branch ruleset is not yet provisioned (see
-`docs/adr/0009-bootstrap-controls.md`). Do not describe this repository as enforced.
+**Current mode: ENFORCED, with a maintainer bypass.** The default-branch ruleset and the Actions
+event policy are applied, and `af doctor` reports `ENFORCED`. The sole maintainer has a
+pull-request-only bypass, and every use is recorded on the PR (`docs/adr/0009-bootstrap-controls.md`).
+The spec §10.3 negative tests are not yet demonstrated (#5), so do not claim L3.
 
 ## Layout
 

@@ -25,8 +25,8 @@ file records milestones and their exit criteria. Status as of 2026-11-28 (after 
   pending, then failure, on PR heads. It detected stale evidence and re-evaluated on PR edit,
   `/recheck` and the scheduled sweep
 - [x] Configuration-repair recovery mode (#9)
-- [ ] Provision the ruleset and Actions event policy on this repository (maintainer action;
-  [docs/enforcement.md](docs/enforcement.md))
+- [x] Provision the ruleset (with a pull-request-only maintainer bypass) and the Actions event
+  policy on this repository (#3). `af doctor` verifies both
 - [ ] Demonstrate the spec §10.3 negative tests on this repository → L3
 - [ ] Detect added `gitleaks:allow` suppressions; add zizmor; add gosec or another Go SAST
 

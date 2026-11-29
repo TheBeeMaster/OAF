@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `af doctor` verifies that the Actions event policy lets the gate run on `pull_request_target`,
+  and no longer reports `ENFORCED` when it cannot (#3).
 - Contributions now need a Developer Certificate of Origin sign-off, enforced by a required `dco`
   check (#29).
 - Tests for the GitHub API client using an in-memory fake (#7).
