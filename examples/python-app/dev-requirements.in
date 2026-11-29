@@ -1,6 +1,7 @@
-# Exact versions of the tools CI uses for this example (issue #11).
+# Exact versions of the tools CI uses for this example (issue #11), resolved for the CI
+# runner only: Linux x86_64, Python 3.13.
 # Regenerate dev-requirements.txt with:
-#   uv pip compile dev-requirements.in --universal --python-version 3.10 --generate-hashes --no-header -o dev-requirements.txt
+#   uv pip compile dev-requirements.in --python-version 3.13 --python-platform x86_64-unknown-linux-gnu --generate-hashes --no-header -o dev-requirements.txt
 pytest==9.2.0
 ruff==0.17.6
 bandit==1.9.4
