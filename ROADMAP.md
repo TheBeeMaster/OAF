@@ -28,7 +28,8 @@ file records milestones and their exit criteria. Status as of 2026-11-28 (after 
 - [x] Provision the ruleset (with a pull-request-only maintainer bypass) and the Actions event
   policy on this repository (#3). `af doctor` verifies both
 - [ ] Demonstrate the spec §10.3 negative tests on this repository → L3
-- [ ] Detect added `gitleaks:allow` suppressions; add zizmor; add gosec or another Go SAST
+- [x] Detect added `gitleaks:allow` suppressions; add zizmor; add gosec or another Go SAST (#8)
+- [x] Enable private vulnerability reporting; `af doctor` checks it (#4)
 
 ## Phase 3: adoption and profiles 🚧
 

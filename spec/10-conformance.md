@@ -51,7 +51,7 @@ Where merge queues are used, the merge-group candidate MUST also be tested.
 ## 10.4 Automated conformance checking (informative)
 
 `af doctor` verifies the platform configuration that the API exposes: rulesets, required status
-source, bypass actors, token defaults, fork approval policy and the Actions event policy for the
-gate workflow. It does not run the negative tests.
+source, bypass actors, token defaults, fork approval policy, the Actions event policy for the
+gate workflow and private vulnerability reporting. It does not run the negative tests.
 An `af conformance check` command, which would drive negative-test PRs in a sandbox repository,
 is on the roadmap.
