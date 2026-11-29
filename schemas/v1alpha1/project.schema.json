@@ -92,7 +92,7 @@
           "description": "Repository-relative directories containing local skills.",
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "pattern": "^[A-Za-z0-9._-][A-Za-z0-9._/-]*$" }
+          "items": { "$ref": "#/$defs/repoDir" }
         },
         "lockfile": { "type": "string", "pattern": "^[A-Za-z0-9._-][A-Za-z0-9._/-]*$" }
       }
@@ -164,7 +164,7 @@
           "items": { "$ref": "common.schema.json#/$defs/checkId" }
         },
         "protectedPaths": { "$ref": "common.schema.json#/$defs/globList" },
-        "exceptionsDir": { "type": "string", "pattern": "^[A-Za-z0-9._-][A-Za-z0-9._/-]*$" }
+        "exceptionsDir": { "$ref": "#/$defs/repoDir" }
       }
     },
     "security": {
@@ -181,6 +181,14 @@
       "type": "object",
       "propertyNames": { "$ref": "common.schema.json#/$defs/extensionKey" },
       "additionalProperties": { "type": "object" }
+    }
+  },
+  "$defs": {
+    "repoDir": {
+      "description": "A repository-relative directory. It must not be absolute or contain '..' segments.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-][A-Za-z0-9._/-]*$",
+      "not": { "pattern": "(^|/)[.][.](/|$)" }
     }
   }
 }

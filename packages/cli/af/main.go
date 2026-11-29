@@ -170,7 +170,7 @@ func resolveRepo(dir, flagValue string) (string, error) {
 	if r := os.Getenv("GITHUB_REPOSITORY"); r != "" {
 		return r, nil
 	}
-	cmd := exec.Command("git", "-C", dir, "remote", "get-url", "origin")
+	cmd := exec.Command("git", "-C", dir, "remote", "get-url", "origin") // #nosec G204 -- fixed git binary with an argument list, no shell; dir is the operator's --dir
 	out, err := cmd.Output()
 	if err == nil {
 		if m := remoteRE.FindStringSubmatch(strings.TrimSpace(string(out))); m != nil {

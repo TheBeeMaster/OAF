@@ -84,7 +84,7 @@ func claimsHandle(env *Env, args []string) int {
 	if c := parse(fs, args); c >= 0 {
 		return c
 	}
-	data, err := os.ReadFile(*eventPath)
+	data, err := os.ReadFile(*eventPath) // #nosec G304 G703 -- the event payload path comes from the trusted workflow (GITHUB_EVENT_PATH) or the operator's flag
 	if err != nil {
 		return reportErr(env, false, err)
 	}

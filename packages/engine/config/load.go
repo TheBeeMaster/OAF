@@ -116,7 +116,7 @@ func DecodeFile(kind Kind, path string, out any) error {
 }
 
 func readLimited(path string) ([]byte, error) {
-	f, err := os.Open(path)
+	f, err := os.Open(path) // #nosec G304 -- callers pass the path of a document they chose to decode; the read is size-limited
 	if err != nil {
 		return nil, err
 	}

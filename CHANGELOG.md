@@ -17,6 +17,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Security
 
+- Go code is analysed by gosec v2.30.0 in a required `go-sast` check, which is also added to the
+  Go profile. Configuration can no longer read exception or local-skill directories outside the
+  repository: `..` segments are rejected, and reads go through `os.Root`, so symlinks cannot
+  escape (#35).
 - Workflows are audited by zizmor v1.33.1 in a required `zizmor` check. The by-design privileged
   triggers carry justified inline ignores (#34).
 - On pull requests, the `secrets` check now ignores inline gitleaks allow comments, so a change
