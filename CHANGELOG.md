@@ -15,6 +15,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The `AGENTS.md` section and pull request template that `af init` generates now pass
+  markdownlint's default rules, so documentation-profile adopters no longer fail `docs-lint` on
+  day one. The PR template keeps a single inline exception for MD041, since a PR body starts with
+  its sections. Existing adopters get the new `AGENTS.md` section on the next `af init`. The PR
+  template is never overwritten, so they must copy it by hand (#50).
 - `af doctor` no longer fails the event-policy check for private or internal repositories, where
   GitHub does not block `pull_request_target` by default (#36).
 - Configuration-repair PRs can be evaluated in recovery mode while the trusted configuration is
