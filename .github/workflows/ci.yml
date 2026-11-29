@@ -18,7 +18,9 @@ concurrency:
 jobs:
   oaf:
     name: oaf
-    uses: ./.github/workflows/oaf-checks.yml
+    # Kept as ./ until actionlint, which also lints this file, supports the
+    # $/ self-repository syntax.
+    uses: ./.github/workflows/oaf-checks.yml # zizmor: ignore[self-repository]
     with:
       framework-ref: ${{ github.event.pull_request.head.sha || github.sha }}
       framework-repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
@@ -155,6 +157,39 @@ jobs:
             fi
           done < commits.txt
           exit "$failed"
+
+  # Actions security audit (docs/adr/0011). Only .github/workflows is audited:
+  # templates/**/*.tmpl are not valid YAML until rendered. Suppressions must be
+  # inline zizmor ignore comments in the workflow files, which are protected
+  # paths; no zizmor configuration file is read.
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install zizmor (release checksum verified)
+        env:
+          VERSION: v1.33.1
+          SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/zizmor.tar.gz"
+          curl -fsSL --proto '=https' -o "$archive" \
+            "https://github.com/zizmorcore/zizmor/releases/download/$VERSION/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$SHA256  $archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/zizmor"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/zizmor"
+          bin="$(find "$RUNNER_TEMP/zizmor" -type f -name zizmor | head -n1)"
+          test -x "$bin"
+          echo "ZIZMOR=$bin" >> "$GITHUB_ENV"
+      - name: Audit workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          "$ZIZMOR" --version
+          "$ZIZMOR" --no-config --no-progress --format github .github/workflows
 
   workflow-lint:
     name: workflow-lint

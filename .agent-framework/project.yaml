@@ -61,3 +61,4 @@ policy:
   requiredChecks:
     - workflow-lint
     - dco # Developer Certificate of Origin sign-off (docs/adr/0010)
+    - zizmor # Actions workflow security audit (docs/adr/0011)
